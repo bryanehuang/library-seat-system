@@ -1,0 +1,5 @@
+# Personal editor settings (not part of the website)
+.vscode/
+
+# Notes for the AI assistant (kept private)
+CLAUDE.md
