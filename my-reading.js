@@ -15,3 +15,31 @@ const totalReadingTime = JSON.parse(localStorage.getItem("totalReadingTime")) ||
 // Show it on the page
 const totalText = document.querySelector(".total-reading-time");
 totalText.textContent = formatDuration(totalReadingTime);
+
+// Badges and the total reading hours needed to earn each one
+const badges = [
+  { name: "Bronze Reader", icon: "🥉", hours: 10 },
+  { name: "Silver Reader", icon: "🥈", hours: 50 },
+  { name: "Gold Reader", icon: "🥇", hours: 100 }
+];
+
+// Total reading time in hours (1 hour = 60 × 60 × 1000 milliseconds)
+const hoursRead = totalReadingTime / (60 * 60 * 1000);
+
+// Show every badge on the page
+const badgeList = document.querySelector(".badge-list");
+
+for (const badge of badges) {
+  const item = document.createElement("li");
+
+  // Has the student read enough hours for this badge?
+  if (hoursRead >= badge.hours) {
+    item.textContent = badge.icon + " " + badge.name + " - Earned";
+    item.classList.add("badge", "badge-earned");
+  } else {
+    item.textContent = badge.icon + " " + badge.name + " - Locked (needs " + badge.hours + " h)";
+    item.classList.add("badge", "badge-locked");
+  }
+
+  badgeList.appendChild(item);
+}
