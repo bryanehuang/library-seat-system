@@ -1,3 +1,15 @@
+// Sample data: the state of some seats
+// Seats that are not listed here are available
+const seatStates = {
+  "F1-002": "occupied",
+  "F1-004": "occupied",
+  "F1-005": "break",
+  "F1-007": "occupied",
+  "F1-009": "break",
+  "F2-010": "occupied",
+  "F3-050": "break"
+};
+
 // Find the seat grid and the floor title on the page
 const seatGrid = document.querySelector(".seat-grid");
 const floorTitle = document.querySelector(".floor-title");
@@ -15,7 +27,9 @@ function showFloor(floorNumber) {
 
     const seat = document.createElement("li");
     seat.textContent = seatId;
-    seat.classList.add("seat", "seat-available");
+    // Look up the seat's state; unlisted seats are available
+    const state = seatStates[seatId] || "available";
+    seat.classList.add("seat", "seat-" + state);
     seatGrid.appendChild(seat);
   }
 }
