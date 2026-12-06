@@ -73,5 +73,25 @@ for (const button of actionButtons) {
     localStorage.setItem("seatStates", JSON.stringify(seatStates));
 
     updateButtons(newState);
+
+    // Reading time: remember when and where the student checked in
+    if (button.dataset.action === "check-in") {
+      const session = { seatId: seatId, startTime: Date.now() };
+      localStorage.setItem("readingSession", JSON.stringify(session));
+    }
+
+    // Reading time: on a break or check-out, add the time since check-in to the total
+    if (button.dataset.action === "break" || button.dataset.action === "check-out") {
+      const session = JSON.parse(localStorage.getItem("readingSession"));
+
+      // Only count it if this device checked in to this same seat
+      if (session !== null && session.seatId === seatId) {
+        const sessionTime = Date.now() - session.startTime;
+        const totalReadingTime = JSON.parse(localStorage.getItem("totalReadingTime")) || 0;
+
+        localStorage.setItem("totalReadingTime", JSON.stringify(totalReadingTime + sessionTime));
+        localStorage.removeItem("readingSession");
+      }
+    }
   });
 }
