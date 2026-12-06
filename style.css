@@ -119,6 +119,12 @@ a:hover {
   cursor: pointer;
 }
 
+/* Buttons that cannot be used right now */
+.action-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* The button of the floor currently shown */
 .floor-button-active {
   background-color: #2f5d50;

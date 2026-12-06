@@ -30,9 +30,39 @@ const stateLabels = {
 const currentState = seatStates[seatId] || "available";
 seatStatusText.textContent = stateLabels[currentState];
 
-// When an action button is clicked, update the seat status
+// Find all action buttons
 const actionButtons = document.querySelectorAll(".action-button");
 
+// Which buttons can be used in each seat state
+const allowedActions = {
+  "available": ["check-in"],
+  "occupied": ["break", "check-out"],
+  "break": ["check-in", "check-out"]
+};
+
+// Turn each button on or off, depending on the seat state
+function updateButtons(state) {
+  for (const button of actionButtons) {
+    if (allowedActions[state].includes(button.dataset.action)) {
+      button.disabled = false;
+    } else {
+      button.disabled = true;
+    }
+  }
+}
+
+// Without a seat ID there is no seat to use, so turn off all buttons
+if (seatId === null) {
+  seatStatusText.textContent = "Please scan the QR code on your seat.";
+
+  for (const button of actionButtons) {
+    button.disabled = true;
+  }
+} else {
+  updateButtons(currentState);
+}
+
+// When an action button is clicked, update the seat status
 for (const button of actionButtons) {
   button.addEventListener("click", function () {
     const newState = actionToState[button.dataset.action];
@@ -41,5 +71,7 @@ for (const button of actionButtons) {
     // Save the new state of this seat
     seatStates[seatId] = newState;
     localStorage.setItem("seatStates", JSON.stringify(seatStates));
+
+    updateButtons(newState);
   });
 }
