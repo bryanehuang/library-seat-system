@@ -23,6 +23,17 @@ h2 {
   margin-top: 32px;
 }
 
+/* Links: match the site's green theme */
+a {
+  color: #2f5d50;
+  font-weight: bold;
+}
+
+/* Link under the mouse pointer: darker green */
+a:hover {
+  color: #1b3a31;
+}
+
 /* Feature list: remove default bullets and indentation */
 .feature-list {
   list-style: none;
@@ -41,6 +52,57 @@ h2 {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
+/* Seat map: seats arranged in a grid */
+.seat-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 8px;
+}
+
+/* A single seat box */
+.seat {
+  border: 2px solid #2f5d50;
+  border-radius: 6px;
+  padding: 8px 4px;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* Legend: explains what each seat state looks like */
+.seat-legend {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 24px;
+}
+
+/* Small sample box shown in the legend */
+.legend-box {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #2f5d50;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+
+/* Seat states */
+.seat-available {
+  background-color: #ffffff;
+}
+
+.seat-occupied {
+  background-color: #2f5d50;
+  color: #ffffff;
+}
+
+.seat-break {
+  background-color: #f3d98b;
+  border-style: dashed;
+}
+
 /* Small screens (phones): single column and smaller title */
 @media (max-width: 600px) {
   h1 {
@@ -49,5 +111,9 @@ h2 {
 
   .feature-list {
     grid-template-columns: 1fr;
+  }
+
+  .seat-grid {
+    grid-template-columns: repeat(5, 1fr);
   }
 }
