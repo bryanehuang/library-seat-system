@@ -88,6 +88,30 @@ a:hover {
   vertical-align: middle;
 }
 
+/* Floor switch buttons */
+.floor-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.floor-button {
+  font-size: 16px;
+  font-weight: bold;
+  padding: 8px 20px;
+  border: 2px solid #2f5d50;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #2f5d50;
+  cursor: pointer;
+}
+
+/* The button of the floor currently shown */
+.floor-button-active {
+  background-color: #2f5d50;
+  color: #ffffff;
+}
+
 /* Seat states */
 .seat-available {
   background-color: #ffffff;
