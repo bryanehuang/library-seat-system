@@ -70,6 +70,18 @@ a:hover {
   font-size: 12px;
 }
 
+/* Seat links: keep the seat's own text color */
+.seat a {
+  display: block;
+  color: inherit;
+  font-weight: normal;
+  text-decoration: none;
+}
+
+.seat a:hover {
+  text-decoration: underline;
+}
+
 /* Legend: explains what each seat state looks like */
 .seat-legend {
   list-style: none;
@@ -88,14 +100,15 @@ a:hover {
   vertical-align: middle;
 }
 
-/* Floor switch buttons */
-.floor-buttons {
+/* Button rows: floor buttons and check-in action buttons */
+.floor-buttons, .action-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 24px;
 }
 
-.floor-button {
+.floor-button, .action-button {
   font-size: 16px;
   font-weight: bold;
   padding: 8px 20px;

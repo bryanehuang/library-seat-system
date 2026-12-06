@@ -1,14 +1,6 @@
-// Sample data: the state of some seats
+// Load all saved seat states from the browser's localStorage
 // Seats that are not listed here are available
-const seatStates = {
-  "F1-002": "occupied",
-  "F1-004": "occupied",
-  "F1-005": "break",
-  "F1-007": "occupied",
-  "F1-009": "break",
-  "F2-010": "occupied",
-  "F3-050": "break"
-};
+const seatStates = JSON.parse(localStorage.getItem("seatStates")) || {};
 
 // Find the seat grid and the floor title on the page
 const seatGrid = document.querySelector(".seat-grid");
@@ -26,10 +18,16 @@ function showFloor(floorNumber) {
     const seatId = "F" + floorNumber + "-" + String(number).padStart(3, "0");
 
     const seat = document.createElement("li");
-    seat.textContent = seatId;
     // Look up the seat's state; unlisted seats are available
     const state = seatStates[seatId] || "available";
     seat.classList.add("seat", "seat-" + state);
+
+    // Each seat links to its check-in page, like scanning its QR code
+    const link = document.createElement("a");
+    link.href = "check-in.html?seat=" + seatId;
+    link.textContent = seatId;
+    seat.appendChild(link);
+
     seatGrid.appendChild(seat);
   }
 }

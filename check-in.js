@@ -1,0 +1,45 @@
+// Read the seat ID from the page address, e.g. check-in.html?seat=F1-001
+const params = new URLSearchParams(window.location.search);
+const seatId = params.get("seat");
+
+// Load all saved seat states from the browser's localStorage
+const seatStates = JSON.parse(localStorage.getItem("seatStates")) || {};
+
+// Show the seat ID on the page
+const seatIdText = document.querySelector(".seat-id");
+seatIdText.textContent = seatId || "Unknown";
+
+// Find the status text on the page
+const seatStatusText = document.querySelector(".seat-status");
+
+// Which seat state each button leads to
+const actionToState = {
+  "check-in": "occupied",
+  "break": "break",
+  "check-out": "available"
+};
+
+// How each seat state is shown on the page
+const stateLabels = {
+  "available": "Available",
+  "occupied": "Occupied",
+  "break": "On break"
+};
+
+// Show the saved state of this seat (unlisted seats are available)
+const currentState = seatStates[seatId] || "available";
+seatStatusText.textContent = stateLabels[currentState];
+
+// When an action button is clicked, update the seat status
+const actionButtons = document.querySelectorAll(".action-button");
+
+for (const button of actionButtons) {
+  button.addEventListener("click", function () {
+    const newState = actionToState[button.dataset.action];
+    seatStatusText.textContent = stateLabels[newState];
+
+    // Save the new state of this seat
+    seatStates[seatId] = newState;
+    localStorage.setItem("seatStates", JSON.stringify(seatStates));
+  });
+}
