@@ -56,7 +56,16 @@ const violationList = document.querySelector(".violation-list");
 
 for (const violation of violations) {
   const item = document.createElement("li");
-  const date = new Date(violation.time).toLocaleString("en-US");
-  item.textContent = violation.type + " at " + violation.seatId + " (" + date + ")";
+  item.textContent = violation.type + " at " + violation.seatId + " (" + formatDate(violation.time) + ")";
   violationList.appendChild(item);
+}
+
+// Show whether the student is suspended right now
+const accountStatus = document.querySelector(".account-status");
+const suspensionEnd = getSuspensionEnd();
+
+if (suspensionEnd !== null) {
+  accountStatus.textContent = "Suspended until " + formatDate(suspensionEnd);
+} else {
+  accountStatus.textContent = "Active";
 }

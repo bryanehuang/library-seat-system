@@ -5,18 +5,13 @@ const seatId = params.get("seat");
 // Load all saved seat states from the browser's localStorage
 const seatStates = JSON.parse(localStorage.getItem("seatStates")) || {};
 
-// Rule: a break may last at most 30 minutes
-const BREAK_TIME_LIMIT = 30 * 60 * 1000;
-
-// Rule: one visit (from check-in to a break or check-out) may last at most 8 hours
-const SESSION_TIME_LIMIT = 8 * 60 * 60 * 1000;
-
 // Show the seat ID on the page
 const seatIdText = document.querySelector(".seat-id");
 seatIdText.textContent = seatId || "Unknown";
 
-// Find the status text on the page
+// Find the status text and the notice box on the page
 const seatStatusText = document.querySelector(".seat-status");
+const noticeText = document.querySelector(".notice");
 
 // Which seat state each button leads to
 const actionToState = {
@@ -46,14 +41,42 @@ const allowedActions = {
   "break": ["check-in", "check-out"]
 };
 
-// Turn each button on or off, depending on the seat state
+// Turn each button on or off, following all the rules
 function updateButtons(state) {
+  // Start with an empty notice
+  noticeText.textContent = "";
+
+  // Rule: only the actions that make sense for the seat state
   for (const button of actionButtons) {
     if (allowedActions[state].includes(button.dataset.action)) {
       button.disabled = false;
     } else {
       button.disabled = true;
     }
+  }
+
+  // Rule: a suspended student cannot start a new visit
+  // (they can still return from a break and check out)
+  const suspensionEnd = getSuspensionEnd();
+  if (suspensionEnd !== null && state === "available") {
+    for (const button of actionButtons) {
+      button.disabled = true;
+    }
+    noticeText.textContent = "You are suspended until " + formatDate(suspensionEnd) + " because of too many violations.";
+  }
+
+  // Rule: one device can use only one seat at a time
+  const activeSeat = getActiveSeat();
+  if (activeSeat !== null && activeSeat !== seatId) {
+    for (const button of actionButtons) {
+      button.disabled = true;
+    }
+    noticeText.textContent = "You are already using seat " + activeSeat + ". Please check out there first: ";
+
+    const link = document.createElement("a");
+    link.href = "check-in.html?seat=" + activeSeat;
+    link.textContent = "Go to seat " + activeSeat;
+    noticeText.appendChild(link);
   }
 }
 
@@ -84,8 +107,6 @@ for (const button of actionButtons) {
     // Save the new state of this seat
     seatStates[seatId] = newState;
     localStorage.setItem("seatStates", JSON.stringify(seatStates));
-
-    updateButtons(newState);
 
     // Reading time: remember when and where the student checked in
     if (button.dataset.action === "check-in") {
@@ -135,5 +156,8 @@ for (const button of actionButtons) {
       const breakSession = { seatId: seatId, startTime: Date.now() };
       localStorage.setItem("breakSession", JSON.stringify(breakSession));
     }
+
+    // Last step: all the data is saved, so the rules can now check the newest data
+    updateButtons(newState);
   });
 }
