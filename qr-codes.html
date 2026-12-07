@@ -6,7 +6,7 @@
   <title>Seat QR Codes - Library Seat Management System</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="auth-pending">
   <div class="no-print">
     <p><a href="admin.html">← Back to Admin Dashboard</a></p>
     <h1>Seat QR Codes</h1>
@@ -31,5 +31,11 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <script src="rules.js"></script>
   <script src="qr-codes.js"></script>
+  <script type="module">
+    import { requireLogin } from "./account.js";
+
+    // Only admins can use this page
+    requireLogin(["admin"]);
+  </script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   <title>Check In - Library Seat Management System</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="auth-pending">
   <p><a href="seat-map.html">← Back to Seat Map</a></p>
   <h1>Seat Check-in</h1>
 
@@ -23,5 +23,11 @@
 
   <script src="rules.js"></script>
   <script src="check-in.js"></script>
+  <script type="module">
+    import { requireLogin } from "./account.js";
+
+    // Only students can check in
+    requireLogin(["student"]);
+  </script>
 </body>
 </html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Home - Library Seat Management System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-pending">
+  <h1>Welcome, <span class="student-id"></span></h1>
+  <p>To check in, scan the QR code on your seat, or choose a seat on the Seat Map.</p>
+
+  <ul class="feature-list">
+    <li><a href="seat-map.html">Seat Map</a>: find an available seat on the floor plan</li>
+    <li><a href="my-reading.html">My Reading</a>: your reading time, badges, and violation records</li>
+  </ul>
+
+  <script type="module">
+    import { requireLogin } from "./account.js";
+
+    // Only students can use this page
+    const profile = await requireLogin(["student"]);
+    if (profile !== null) {
+      document.querySelector(".student-id").textContent = profile.studentId;
+    }
+  </script>
+</body>
+</html>

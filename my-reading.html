@@ -6,8 +6,7 @@
   <title>My Reading - Library Seat Management System</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <p><a href="index.html">← Back to Home</a></p>
+<body class="auth-pending">
   <h1>My Reading</h1>
 
   <p>Total reading time: <strong class="total-reading-time">0</strong></p>
@@ -23,5 +22,11 @@
 
   <script src="rules.js"></script>
   <script src="my-reading.js"></script>
+  <script type="module">
+    import { requireLogin } from "./account.js";
+
+    // Only students can use this page
+    requireLogin(["student"]);
+  </script>
 </body>
 </html>

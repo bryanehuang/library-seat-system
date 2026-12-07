@@ -6,8 +6,7 @@
   <title>Seat Map - Library Seat Management System</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <p><a href="index.html">← Back to Home</a></p>
+<body class="auth-pending">
   <h1>Seat Map</h1>
   <p>Find an available seat on each floor. Each box is an area of the floor. Click a seat to check in.</p>
 
@@ -29,5 +28,11 @@
   <script src="rules.js"></script>
   <script src="library-layout.js"></script>
   <script src="seat-map.js"></script>
+  <script type="module">
+    import { requireLogin } from "./account.js";
+
+    // Students and admins can use this page
+    requireLogin(["student", "admin"]);
+  </script>
 </body>
 </html>

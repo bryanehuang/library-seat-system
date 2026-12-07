@@ -10,12 +10,28 @@
   <h1>Library Seat Management System</h1>
   <p>Scan the QR code on your seat to check in. The system automatically records your reading time.</p>
 
+  <div class="action-buttons">
+    <a class="action-button" href="login.html">Log in or register</a>
+  </div>
+
   <h2>Features</h2>
   <ul class="feature-list">
-    <li><a href="seat-map.html">Seat Map</a>: see which seats are available on all three floors</li>
+    <li>Seat Map: a floor plan that shows which seats are available on all three floors</li>
     <li>QR Check-in: check in, take a break, and check out</li>
-    <li><a href="my-reading.html">My Reading</a>: total hours and badges</li>
-    <li><a href="admin.html">Admin Dashboard</a>: seat usage and violation records</li>
+    <li>My Reading: total hours, badges, and violation records</li>
+    <li>Admin Dashboard: seat usage, violation records, and seat QR codes</li>
   </ul>
+
+  <script type="module">
+    // Already logged in? Go straight to your own home page.
+    import { waitForUser, loadProfile } from "./account.js";
+    import { homePageFor } from "./account-rules.js";
+
+    const user = await waitForUser();
+    if (user !== null) {
+      const profile = await loadProfile(user);
+      window.location.replace(homePageFor(profile.role));
+    }
+  </script>
 </body>
 </html>

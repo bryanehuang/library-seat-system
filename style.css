@@ -287,6 +287,77 @@ a:hover {
   font-weight: bold;
 }
 
+/* Hide a protected page until the login check is finished */
+.auth-pending {
+  visibility: hidden;
+}
+
+/* The bar at the top of every page after logging in */
+.user-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-size: 14px;
+}
+
+/* A button that looks like a link */
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: #2f5d50;
+  font-weight: bold;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* A link that looks like a button */
+a.action-button {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/* Login and register forms */
+.form-card {
+  background-color: #ffffff;
+  border-radius: 8px;
+  padding: 16px 24px;
+  max-width: 400px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.form-card label {
+  display: block;
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+.form-card input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 8px;
+  font-size: 16px;
+  border: 2px solid #2f5d50;
+  border-radius: 6px;
+}
+
+/* An error message in a form; hidden when empty */
+.error-message {
+  color: #a33a3a;
+  font-weight: bold;
+}
+
+.error-message:empty {
+  display: none;
+}
+
 /* Small screens (phones): single column and smaller title */
 @media (max-width: 600px) {
   h1 {

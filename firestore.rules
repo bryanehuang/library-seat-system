@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Security rules for the Firestore database.
+// They run on Google's servers, so a user cannot get around them by changing our JavaScript.
+// To use them: Firebase console -> Firestore Database -> Rules -> paste this file -> Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // An admin is a user whose profile says role: "admin".
+    // Admin profiles can only be made by hand in the Firebase console.
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    // User profiles: users/{uid} = { studentId, role, createdAt }
+    match /users/{userId} {
+      // You can read your own profile; admins can read every profile
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      // You can create only your own profile, only as a student,
+      // and only with the student ID of the account you are logged in with
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(["studentId", "role", "createdAt"])
+        && request.resource.data.role == "student"
+        && request.auth.token.email == request.resource.data.studentId + "@students.library.example";
+
+      // Nobody can change a role or delete a profile from the website
+      allow update, delete: if false;
+    }
+  }
+}

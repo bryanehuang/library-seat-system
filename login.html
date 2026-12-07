@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log In - Library Seat Management System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Library Seat Management System</h1>
+
+  <!-- Log in: for users who already have an account -->
+  <form class="form-card login-form">
+    <h2>Log In</h2>
+
+    <label for="login-id">Student ID</label>
+    <input id="login-id" name="studentId" type="text" autocomplete="username" required>
+
+    <label for="login-password">Password</label>
+    <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+
+    <p class="error-message"></p>
+
+    <div class="action-buttons">
+      <button type="submit" class="action-button">Log in</button>
+    </div>
+
+    <p>First time here? <button type="button" class="link-button show-register">Register an account</button></p>
+  </form>
+
+  <!-- Register: for students who use the system for the first time -->
+  <form class="form-card register-form" hidden>
+    <h2>Register</h2>
+
+    <label for="register-id">Student ID</label>
+    <input id="register-id" name="studentId" type="text" autocomplete="username" required>
+
+    <label for="register-password">Password (at least 6 characters)</label>
+    <input id="register-password" name="password" type="password" autocomplete="new-password" required>
+
+    <label for="register-confirm">Confirm password</label>
+    <input id="register-confirm" name="confirm" type="password" autocomplete="new-password" required>
+
+    <p class="error-message"></p>
+
+    <div class="action-buttons">
+      <button type="submit" class="action-button">Register</button>
+    </div>
+
+    <p>Already have an account? <button type="button" class="link-button show-login">Log in</button></p>
+  </form>
+
+  <script type="module" src="login.js"></script>
+</body>
+</html>
