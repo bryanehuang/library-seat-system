@@ -43,3 +43,20 @@ for (const badge of badges) {
 
   badgeList.appendChild(item);
 }
+
+// Load the violation records from localStorage
+const violations = JSON.parse(localStorage.getItem("violations")) || [];
+
+// Show how many violations there are
+const violationCount = document.querySelector(".violation-count");
+violationCount.textContent = violations.length;
+
+// Show each violation: what happened, where, and when
+const violationList = document.querySelector(".violation-list");
+
+for (const violation of violations) {
+  const item = document.createElement("li");
+  const date = new Date(violation.time).toLocaleString("en-US");
+  item.textContent = violation.type + " at " + violation.seatId + " (" + date + ")";
+  violationList.appendChild(item);
+}

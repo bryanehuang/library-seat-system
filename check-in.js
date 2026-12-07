@@ -5,6 +5,12 @@ const seatId = params.get("seat");
 // Load all saved seat states from the browser's localStorage
 const seatStates = JSON.parse(localStorage.getItem("seatStates")) || {};
 
+// Rule: a break may last at most 30 minutes
+const BREAK_TIME_LIMIT = 30 * 60 * 1000;
+
+// Rule: one visit (from check-in to a break or check-out) may last at most 8 hours
+const SESSION_TIME_LIMIT = 8 * 60 * 60 * 1000;
+
 // Show the seat ID on the page
 const seatIdText = document.querySelector(".seat-id");
 seatIdText.textContent = seatId || "Unknown";
@@ -51,6 +57,13 @@ function updateButtons(state) {
   }
 }
 
+// Record a rule violation in localStorage
+function addViolation(type) {
+  const violations = JSON.parse(localStorage.getItem("violations")) || [];
+  violations.push({ type: type, seatId: seatId, time: Date.now() });
+  localStorage.setItem("violations", JSON.stringify(violations));
+}
+
 // Without a seat ID there is no seat to use, so turn off all buttons
 if (seatId === null) {
   seatStatusText.textContent = "Please scan the QR code on your seat.";
@@ -87,11 +100,40 @@ for (const button of actionButtons) {
       // Only count it if this device checked in to this same seat
       if (session !== null && session.seatId === seatId) {
         const sessionTime = Date.now() - session.startTime;
+
+        // Forgot to check out: the visit lasted longer than allowed
+        if (sessionTime > SESSION_TIME_LIMIT) {
+          addViolation("Forgot to check out");
+        }
+
+        // Count at most 8 hours, so a forgotten check-out adds no extra reading time
+        const countedTime = Math.min(sessionTime, SESSION_TIME_LIMIT);
         const totalReadingTime = JSON.parse(localStorage.getItem("totalReadingTime")) || 0;
 
-        localStorage.setItem("totalReadingTime", JSON.stringify(totalReadingTime + sessionTime));
+        localStorage.setItem("totalReadingTime", JSON.stringify(totalReadingTime + countedTime));
         localStorage.removeItem("readingSession");
       }
+    }
+
+    // Break timeout: when the student comes back or leaves, check how long the break was
+    if (button.dataset.action === "check-in" || button.dataset.action === "check-out") {
+      const breakSession = JSON.parse(localStorage.getItem("breakSession"));
+
+      if (breakSession !== null && breakSession.seatId === seatId) {
+        const breakTime = Date.now() - breakSession.startTime;
+
+        if (breakTime > BREAK_TIME_LIMIT) {
+          addViolation("Break timeout");
+        }
+
+        localStorage.removeItem("breakSession");
+      }
+    }
+
+    // Break timeout: remember when and where the student started the break
+    if (button.dataset.action === "break") {
+      const breakSession = { seatId: seatId, startTime: Date.now() };
+      localStorage.setItem("breakSession", JSON.stringify(breakSession));
     }
   });
 }
