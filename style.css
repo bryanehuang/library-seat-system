@@ -213,6 +213,35 @@ a:hover {
   color: #a33a3a;
 }
 
+/* Seat QR code cards, ready to print */
+.qr-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.qr-card {
+  background-color: #ffffff;
+  border: 1px dashed #999999;
+  border-radius: 8px;
+  padding: 8px;
+  text-align: center;
+  break-inside: avoid;
+}
+
+/* Let the QR code picture fit the width of its card */
+.qr-card svg {
+  width: 100%;
+  height: auto;
+}
+
+.qr-card p {
+  margin: 4px 0 0;
+  font-weight: bold;
+}
+
 /* Small screens (phones): single column and smaller title */
 @media (max-width: 600px) {
   h1 {
@@ -229,5 +258,25 @@ a:hover {
 
   .badge-list {
     grid-template-columns: 1fr;
+  }
+
+  .qr-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Printing: white paper, no buttons or links, 4 QR codes per row */
+@media print {
+  body {
+    background-color: #ffffff;
+    max-width: none;
+  }
+
+  .no-print {
+    display: none;
+  }
+
+  .qr-grid {
+    grid-template-columns: repeat(4, 1fr);
   }
 }

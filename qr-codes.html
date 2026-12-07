@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seat QR Codes - Library Seat Management System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="no-print">
+    <p><a href="admin.html">← Back to Admin Dashboard</a></p>
+    <h1>Seat QR Codes</h1>
+    <p>Print these codes and stick each one on its seat. Scanning a code opens the check-in page of that seat.</p>
+    <p>This page needs an internet connection to load the QR code library.</p>
+
+    <div class="floor-buttons">
+      <button type="button" class="floor-button floor-button-active" data-floor="1">1F</button>
+      <button type="button" class="floor-button" data-floor="2">2F</button>
+      <button type="button" class="floor-button" data-floor="3">3F</button>
+    </div>
+
+    <div class="action-buttons">
+      <button type="button" class="action-button print-button">Print this floor</button>
+    </div>
+  </div>
+
+  <h2 class="floor-title">Floor 1</h2>
+  <ul class="qr-grid"></ul>
+
+  <!-- QR code library: qrcode-generator 1.4.4 by Kazuhiko Arase (MIT license) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="rules.js"></script>
+  <script src="qr-codes.js"></script>
+</body>
+</html>
