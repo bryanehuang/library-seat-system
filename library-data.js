@@ -12,7 +12,7 @@
 import {
   db, doc, getDoc, getDocs, deleteDoc, collection, query, where, onSnapshot, runTransaction
 } from "./firebase.js";
-import { getSeatActions, getActionResult, getSuspensionEnd } from "./rules.js";
+import { getSeatActions, getActionResult, getSuspensionEnd, getOverdueViolation } from "./rules.js";
 
 // A student who has never checked in has no record yet
 const EMPTY_STUDENT_RECORD = { totalReadingTime: 0, activeSeatId: null };
@@ -118,6 +118,50 @@ export async function doSeatAction(student, seatId, action) {
       transaction.set(doc(collection(db, "violations")), {
         uid: student.uid,
         studentId: student.studentId,
+        type: type,
+        seatId: seatId,
+        time: now
+      });
+    }
+  });
+}
+
+// Admin only: free a seat whose student forgot to check out or did not come back
+// from a break. It works like that student pressing "Check out" now: the violation
+// is recorded, at most 8 hours of reading time are counted, and the seat becomes available.
+// A seat that has not broken a rule yet cannot be released.
+export async function releaseOverdueSeat(seatId) {
+  await runTransaction(db, async function (transaction) {
+    const seatRef = doc(db, "seats", seatId);
+    const seatSnapshot = await transaction.get(seatRef);
+    if (!seatSnapshot.exists()) {
+      throw new Error("Seat " + seatId + " is already available.");
+    }
+
+    const seat = seatSnapshot.data();
+    const now = Date.now();
+    if (getOverdueViolation(seat, now) === null) {
+      throw new Error("Seat " + seatId + " is not overdue yet.");
+    }
+
+    const studentRef = doc(db, "students", seat.holderUid);
+    const studentSnapshot = await transaction.get(studentRef);
+    const record = studentSnapshot.exists() ? studentSnapshot.data() : EMPTY_STUDENT_RECORD;
+
+    const result = getActionResult("check-out", seat, now);
+
+    transaction.delete(seatRef);
+
+    transaction.set(studentRef, {
+      studentId: seat.holderStudentId,
+      totalReadingTime: record.totalReadingTime + result.addedReadingTime,
+      activeSeatId: null
+    });
+
+    for (const type of result.violations) {
+      transaction.set(doc(collection(db, "violations")), {
+        uid: seat.holderUid,
+        studentId: seat.holderStudentId,
         type: type,
         seatId: seatId,
         time: now

@@ -1,6 +1,6 @@
 import { requireLogin } from "./account.js";
-import { watchCollection, deleteAllLibraryData } from "./library-data.js";
-import { FLOOR_COUNT, SEATS_PER_FLOOR, makeSeatId, seatStateOf, formatDate, formatDuration } from "./rules.js";
+import { watchCollection, deleteAllLibraryData, releaseOverdueSeat } from "./library-data.js";
+import { FLOOR_COUNT, SEATS_PER_FLOOR, makeSeatId, seatStateOf, formatDate, formatDuration, getOverdueViolation } from "./rules.js";
 
 // Only admins can use this page
 await requireLogin(["admin"]);
@@ -59,6 +59,62 @@ function showSeatUsage(seats) {
   addCell(totalRow, totalCounts.occupied);
   addCell(totalRow, totalCounts.break);
   usageTableBody.appendChild(totalRow);
+}
+
+// ----- Overdue seats: seats that have broken a rule, with a Release button -----
+
+const overdueTableBody = document.querySelector(".overdue-table-body");
+
+function showOverdueSeats(seats) {
+  overdueTableBody.innerHTML = "";
+
+  // Seat IDs in order, e.g. F1-001, F1-002, ...
+  const seatIds = Object.keys(seats).sort();
+  let overdueCount = 0;
+
+  for (const seatId of seatIds) {
+    const seat = seats[seatId];
+    const violation = getOverdueViolation(seat, Date.now());
+    if (violation === null) {
+      continue;
+    }
+    overdueCount++;
+
+    const row = document.createElement("tr");
+    addCell(row, seatId);
+    addCell(row, seat.holderStudentId);
+    addCell(row, violation);
+    addCell(row, formatDate(seat.startTime));
+
+    // The Release button of this seat
+    const buttonCell = document.createElement("td");
+    const releaseButton = document.createElement("button");
+    releaseButton.type = "button";
+    releaseButton.classList.add("action-button", "danger-button");
+    releaseButton.textContent = "Release";
+    releaseButton.addEventListener("click", async function () {
+      const confirmed = confirm("Release seat " + seatId + "? Student " + seat.holderStudentId + " gets a \"" + violation + "\" violation.");
+      if (!confirmed) {
+        return;
+      }
+
+      releaseButton.disabled = true;
+      try {
+        await releaseOverdueSeat(seatId);
+      } catch (error) {
+        alert("Could not release the seat: " + error.message);
+        releaseButton.disabled = false;
+      }
+    });
+    buttonCell.appendChild(releaseButton);
+    row.appendChild(buttonCell);
+
+    overdueTableBody.appendChild(row);
+  }
+
+  if (overdueCount === 0) {
+    addEmptyRow(overdueTableBody, "No overdue seats.", 5);
+  }
 }
 
 // ----- Students: reading time, current seat and violations of each student -----
@@ -129,7 +185,18 @@ function showLoadError(error) {
 let latestStudents = {};
 let latestViolations = [];
 
-watchCollection("seats", showSeatUsage, showLoadError);
+let latestSeats = {};
+
+watchCollection("seats", function (seats) {
+  latestSeats = seats;
+  showSeatUsage(latestSeats);
+  showOverdueSeats(latestSeats);
+}, showLoadError);
+
+// A seat can become overdue just because time passes, so check again every minute
+setInterval(function () {
+  showOverdueSeats(latestSeats);
+}, 60 * 1000);
 
 watchCollection("students", function (students) {
   latestStudents = students;

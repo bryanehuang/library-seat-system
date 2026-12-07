@@ -91,6 +91,13 @@ check("check out after 10 hours: forgot to check out, only 8 hours count",
 check("exactly 30 minutes of break is still allowed",
   rules.getActionResult("check-in", myRecord("break", 30), NOW).violations, []);
 
+// ----- Overdue seats (the admin can release them) -----
+check("reading for 2 hours: not overdue", rules.getOverdueViolation(myRecord("occupied", 120), NOW), null);
+check("reading for exactly 8 hours: not overdue yet", rules.getOverdueViolation(myRecord("occupied", 480), NOW), null);
+check("reading for 9 hours: forgot to check out", rules.getOverdueViolation(myRecord("occupied", 540), NOW), "Forgot to check out");
+check("on a 20-minute break: not overdue", rules.getOverdueViolation(myRecord("break", 20), NOW), null);
+check("on a 31-minute break: break timeout", rules.getOverdueViolation(myRecord("break", 31), NOW), "Break timeout");
+
 // ----- Accounts -----
 check("student ID is trimmed and lowercased", accountRules.normalizeStudentId("  S410012345 "), "s410012345");
 check("valid student ID", accountRules.isValidStudentId("410012345"), true);

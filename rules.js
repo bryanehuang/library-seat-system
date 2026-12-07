@@ -102,6 +102,23 @@ export function getSuspensionEnd(violations, now) {
   return suspensionEnd;
 }
 
+// Has a seat been used for too long? Gives back the violation it has broken
+// ("Forgot to check out" or "Break timeout"), or null if it is still fine.
+// Admins can release a seat only after it has broken a rule.
+export function getOverdueViolation(seat, now) {
+  const timeSpent = now - seat.startTime;
+
+  if (seat.state === "occupied" && timeSpent > SESSION_TIME_LIMIT) {
+    return "Forgot to check out";
+  }
+
+  if (seat.state === "break" && timeSpent > BREAK_TIME_LIMIT) {
+    return "Break timeout";
+  }
+
+  return null;
+}
+
 // ----- Check-in page -----
 
 // Which buttons a student can press on a seat, and why the others are off.

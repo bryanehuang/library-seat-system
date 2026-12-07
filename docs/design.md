@@ -58,7 +58,7 @@ read or save data. This keeps them easy to test without a browser or a database.
 | `library-layout.js` | Floor plan data: the areas of each floor and their seats |
 | `check-in.html` + `check-in.js` | Check in, take a break, check out |
 | `my-reading.html` + `my-reading.js` | Current seat, reading time, badges, violations, account status |
-| `admin.html` + `admin.js` | Seat usage, students, violation records, reset; updates live |
+| `admin.html` + `admin.js` | Seat usage, overdue seats (release), students, violation records, reset; updates live |
 | `qr-codes.html` + `qr-codes.js` | Printable QR codes for every seat |
 | `firebase.js` | Connection to the Firebase project |
 | `account.js` | `requireLogin`, profiles, user bar, log out |
@@ -179,6 +179,25 @@ flowchart TD
 - Leaving a break (back or check-out): longer than 30 minutes adds a
   **Break timeout** violation.
 
+### Releasing an overdue seat
+
+A seat is **overdue** when its student has been reading for more than 8 hours
+(forgot to check out) or has been on a break for more than 30 minutes
+(`getOverdueViolation` in `rules.js`). The Admin Dashboard lists overdue seats,
+and checks again every minute because a seat can become overdue just by time
+passing.
+
+Pressing **Release** works like the student pressing "Check out" at that moment,
+in one transaction:
+
+1. Check again that the seat is still taken and still overdue.
+2. Add the violation to the student's records.
+3. Add the reading time, at most 8 hours (none for a break).
+4. Delete the seat and clear the student's current seat.
+
+So the violation is always recorded before the seat is freed, and a seat that
+has not broken a rule cannot be released.
+
 ## 6. Data Model (Cloud Firestore)
 
 | Collection | Document ID | Fields | Example |
@@ -208,9 +227,9 @@ Notes:
 | Collection | Read | Write |
 |------------|------|-------|
 | `users` | own profile; admin: all | create own student profile only; no changes |
-| `seats` | every logged-in user | take a free seat or change your own seat; check out only your own seat; admin can delete |
-| `students` | own record; admin: all | own record only; admin can delete |
-| `violations` | own violations; admin: all | add violations about yourself only; no changes; admin can delete |
+| `seats` | every logged-in user | take a free seat or change your own seat; check out only your own seat; admin can delete (release, reset) |
+| `students` | own record; admin: all | own record only; admin can end a visit when releasing a seat, and delete |
+| `violations` | own violations; admin: all | add violations about yourself only; admin can add one when releasing a seat; no changes; admin can delete |
 
 The rules also keep the records consistent with each other:
 
@@ -246,7 +265,7 @@ needed. No "suspended" flag is saved, so a suspension ends by itself.
 
 ## 9. Testing
 
-**Automatic tests.** `tests/rules-test.js` has 45 test cases for the pure rule
+**Automatic tests.** `tests/rules-test.js` has 50 test cases for the pure rule
 functions. Run them with `node tests/rules-test.js`. They cover:
 
 - Seat IDs: format, real and unreal seats
@@ -254,6 +273,8 @@ functions. Run them with `node tests/rules-test.js`. They cover:
   someone else's seat, already using another seat, suspended students
 - What a button does: reading time, the 8-hour cap, break timeout at 20, 30
   and 45 minutes (30 minutes is still allowed), forgot to check out
+- Overdue seats: reading for exactly 8 hours (still fine) and 9 hours,
+  breaks of 20 and 31 minutes
 - Suspension: 3 recent violations, old violations ignored, suspension ending,
   violations not in time order
 - Accounts: student ID checks, email conversion, safe redirects after login
@@ -263,7 +284,9 @@ a fake in-memory database, with a clock that can be moved forward. Two students
 used the system together: the second student could not take or check out the
 first student's seat, a student could not take two seats, reading time and
 violations were saved correctly, a third violation led to a suspension, and
-Reset emptied the data.
+Reset emptied the data. Releasing seats was simulated too: seats that were not
+overdue were refused, overdue seats got the right violation and at most
+8 hours of reading time, and the student could check in again afterwards.
 
 **Manual test plan.** Features that need a real browser and the real database
 are checked by hand with two student accounts at the same time (a normal window
@@ -281,6 +304,6 @@ functions kept the behavior the same.
 |------------|-----|--------------|
 | A student could change their own reading time (up to 8 h at a time) or skip writing a violation with the browser's developer tools | The browser calculates the results; the free Firebase plan has no server code | Cloud Functions (paid Blaze plan) or our own server to calculate and save results |
 | Violations are found only when the student presses a button | Nothing checks the seats in the background | A scheduled server job that checks all seats at closing time |
-| A seat left on a break, or never checked out, stays taken until its student returns | Same as above | The scheduled job, or an admin button to free a seat |
+| An overdue seat stays taken until its student returns or the admin releases it | Same as above | The scheduled job could release overdue seats automatically |
 | Times come from each device's clock | `Date.now()` runs in the browser | Server timestamps |
 | The QR code page needs the internet | The QR code library is loaded from a CDN | Save a copy of the library in the project |

@@ -117,6 +117,19 @@ service cloud.firestore {
           || getAfter(seatPath(oldSeatId)).data.holderUid != userId;
       }
 
+      // An admin releasing an overdue seat: the student's visit ends.
+      // Only the seat may change (to none) and the reading time (fairly).
+      function isAdminRelease() {
+        let data = request.resource.data;
+        return isAdmin()
+          && data.keys().hasOnly(["studentId", "totalReadingTime", "activeSeatId"])
+          && data.studentId == resource.data.studentId
+          && data.activeSeatId == null
+          && resource.data.activeSeatId != null
+          && !existsAfter(seatPath(resource.data.activeSeatId))
+          && isFairReadingTime();
+      }
+
       // You can read your own record; admins can read every record
       allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
 
@@ -128,6 +141,8 @@ service cloud.firestore {
         && request.resource.data.studentId == resource.data.studentId
         && isFairReadingTime()
         && leavesOldSeat();
+
+      allow update: if isAdminRelease();
 
       // Only admins can delete records (the Reset button)
       allow delete: if isAdmin();
@@ -143,6 +158,11 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(["uid", "studentId", "type", "seatId", "time"])
         && request.resource.data.uid == request.auth.uid
         && isOwnStudentId(request.resource.data.studentId)
+        && request.resource.data.type in ["Break timeout", "Forgot to check out"];
+
+      // Admins write the violation of a student whose overdue seat they release
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(["uid", "studentId", "type", "seatId", "time"])
         && request.resource.data.type in ["Break timeout", "Forgot to check out"];
 
       // A student cannot change or delete a violation; admins can delete them (the Reset button)
