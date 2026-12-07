@@ -2,7 +2,8 @@
 
 A web app for managing library seats. Students scan the QR code on a seat to
 check in, take a break, or check out. The system records reading time, awards
-badges, and records rule violations.
+badges, and records rule violations. All data is shared online, so every
+student and the admin see the same seats, updated live.
 
 **Live demo:** https://bryanehuang.github.io/library-seat-system/
 
@@ -13,10 +14,10 @@ badges, and records rule violations.
 | **Home** (`index.html`) | Introduction and a link to log in. Logged-in users go straight to their own home page |
 | **Log in / Register** (`login.html`) | Log in with a student ID and password. First-time students register here |
 | **Student Home** (`student-home.html`) | A student's home page with links to the seat map and My Reading |
-| **Seat Map** (`seat-map.html`) | A floor plan of each floor (3 floors × 100 seats) that shows where every seat is, colored by state: available, occupied, or on break |
+| **Seat Map** (`seat-map.html`) | A floor plan of each floor (3 floors × 100 seats) that shows where every seat is, colored by state: available, occupied, or on break. Updates live |
 | **Check-in** (`check-in.html?seat=F1-001`) | Check in, take a break, or check out of one seat. Opened by scanning the seat's QR code |
-| **My Reading** (`my-reading.html`) | Total reading time, badges, violation records, and account status |
-| **Admin Dashboard** (`admin.html`) | Seat usage per floor, all violation records, and a button to reset all data |
+| **My Reading** (`my-reading.html`) | Current seat, total reading time, badges, violation records, and account status |
+| **Admin Dashboard** (`admin.html`) | Seat usage per floor, every student's reading time and seat, all violation records, and a button to reset all data. Updates live |
 | **Seat QR Codes** (`qr-codes.html`) | A printable QR code for every seat |
 
 ### Accounts
@@ -34,7 +35,8 @@ badges, and records rule violations.
 
 - Only actions that make sense are allowed. For example, a student cannot take a
   break before checking in.
-- One device can use only one seat at a time.
+- A seat used by another student cannot be touched.
+- One student can use only one seat at a time.
 - **Break timeout:** a break that is too long is recorded as a violation.
 - **Forgot to check out:** a visit that is too long is recorded as a violation,
   and only the allowed maximum is counted as reading time.
@@ -43,6 +45,8 @@ badges, and records rule violations.
 - Badges are earned by total reading hours.
 
 All time limits and counts are defined in one place: [`rules.js`](rules.js).
+The database's [security rules](firestore.rules) also stop students from using
+another student's seat or holding two seats, even if they change the JavaScript.
 The badges and their hours are listed in [`my-reading.js`](my-reading.js).
 
 ## How to Use
@@ -53,17 +57,19 @@ The badges and their hours are listed in [`my-reading.js`](my-reading.js).
 4. Press **Take a break** or **Check out** when you leave.
 5. Open **My Reading** to see your reading time, badges, and violations.
 
-To try the app with a clean start, open the **Admin Dashboard** and press
-**Reset all data**.
+To try the app with a clean start, log in as the admin, open the **Admin
+Dashboard** and press **Reset all data**. Accounts are kept.
+
+To see two students at once, log in as one student in a normal window and as
+another in a private window.
 
 ## Tech Stack
 
 - Plain HTML, CSS, and JavaScript (no framework, no build step)
-- [Firebase](https://firebase.google.com/) Authentication for login and Cloud
-  Firestore for user profiles and roles; Firestore security rules are in
+- [Firebase](https://firebase.google.com/) Authentication for login, and Cloud
+  Firestore as the shared online database; its security rules are in
   [`firestore.rules`](firestore.rules)
-- Seat states, reading time and violations are still stored in the browser with
-  `localStorage`
+- JavaScript modules (`import` / `export`), no build step
 - QR codes are made with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)
   1.4.4 (MIT license), loaded from a CDN
 - Hosted on GitHub Pages
@@ -77,6 +83,7 @@ student-home.html Student home page
 firebase.js       Connection to the Firebase project
 account.js        Login checks, roles, user bar, log out
 account-rules.js  Student ID, password and redirect rules
+library-data.js   Reading and saving seats, reading time and violations
 firestore.rules   Database security rules (pasted into the Firebase console)
 seat-map.html/js  Seat map: floor plan with floor switching
 library-layout.js Floor plan data: the areas of each floor and their seats
@@ -84,7 +91,8 @@ check-in.html/js  Check-in page for one seat
 my-reading.html/js  Reading time, badges, violations, account status
 admin.html/js     Admin Dashboard
 qr-codes.html/js  Printable QR codes
-rules.js          Shared rules and helper functions (loaded by most pages)
+rules.js          Library rules (pure functions, no data access)
+tests/            Automatic tests: node tests/rules-test.js
 style.css         Styles for every page
 docs/design.md    Design notes: diagrams and data model
 ```
@@ -102,18 +110,23 @@ then open http://localhost:8000. Opening `index.html` directly from the file
 system (`file://`) does not work, because Firebase login needs a web server.
 An internet connection is needed for Firebase and the QR code library.
 
-Note: data saved while using the local files is separate from data saved on the
-live website.
+The local copy and the live website use the same online database.
+
+To run the automatic tests (needs [Node.js](https://nodejs.org/)):
+
+```
+node tests/rules-test.js
+```
 
 ## Limitations and Future Work
 
-- **Seat data stays on one device.** Accounts are in the cloud, but seat states,
-  reading time and violations are still in `localStorage`, which belongs to a
-  single browser, so other devices (and the admin) cannot see them. The next
-  step is to move them to Firestore.
+- **The browser calculates the results.** The free Firebase plan cannot run our
+  own code on a server, so a student who knows the browser's developer tools
+  could add up to 8 hours of reading time at a time or skip writing a violation.
+  The security rules limit this, but a server (Cloud Functions) would remove it.
 - **No background checks.** Violations are only found when the student presses
-  a button. If a student never comes back, the system never notices. A server
-  could check every seat at closing time.
+  a button. If a student never comes back, the system never notices, and the seat
+  stays taken. A server could check every seat at closing time.
 - **Page checks run in the browser.** Hiding a page from the wrong role happens
   in JavaScript. The real protection is the Firestore security rules on
   Google's servers, which stop anyone from making themselves an admin.

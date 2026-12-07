@@ -1,6 +1,10 @@
-// Load all saved seat states from the browser's localStorage
-// Seats that are not listed here are available
-const seatStates = JSON.parse(localStorage.getItem("seatStates")) || {};
+import { requireLogin } from "./account.js";
+import { watchCollection } from "./library-data.js";
+import { makeSeatId, seatStateOf } from "./rules.js";
+import { FLOOR_LAYOUTS } from "./library-layout.js";
+
+// Students and admins can use this page
+await requireLogin(["student", "admin"]);
 
 // Find the floor plan and the floor title on the page
 const floorPlan = document.querySelector(".floor-plan");
@@ -14,11 +18,11 @@ const seatStateNames = {
 };
 
 // Make one seat: a link to its check-in page, colored by its state
-function createSeat(floorNumber, seatNumber, states) {
+function createSeat(floorNumber, seatNumber, seats) {
   const seatId = makeSeatId(floorNumber, seatNumber);
 
-  // Look up the seat's state; unlisted seats are available
-  const state = states[seatId] || "available";
+  // Look up the seat's state; seats without a record are available
+  const state = seatStateOf(seats[seatId]);
 
   const seat = document.createElement("li");
   seat.classList.add("seat", "seat-" + state);
@@ -36,8 +40,8 @@ function createSeat(floorNumber, seatNumber, states) {
 }
 
 // Draw the floor plan of one floor.
-// `states` tells which seats are taken, so the same drawing works with any data source.
-function drawFloor(floorNumber, states) {
+// `seats` tells which seats are taken, so the same drawing works with any data source.
+function drawFloor(floorNumber, seats) {
   floorTitle.textContent = "Floor " + floorNumber;
 
   // Remove the areas of the previous floor
@@ -66,7 +70,7 @@ function drawFloor(floorNumber, states) {
       seatList.style.setProperty("--columns", area.columns);
 
       for (let number = area.firstSeat; number <= lastSeat; number++) {
-        seatList.appendChild(createSeat(floorNumber, number, states));
+        seatList.appendChild(createSeat(floorNumber, number, seats));
       }
 
       box.appendChild(seatList);
@@ -76,8 +80,16 @@ function drawFloor(floorNumber, states) {
   }
 }
 
-// Start by showing floor 1
-drawFloor(1, seatStates);
+// The floor on the screen, and the newest seat records from the database
+let currentFloor = 1;
+let currentSeats = {};
+
+// Watch the seats in the database: draw the floor now, and again
+// every time any student checks in, takes a break, or checks out
+watchCollection("seats", function (seats) {
+  currentSeats = seats;
+  drawFloor(currentFloor, currentSeats);
+});
 
 // Find all floor buttons
 const floorButtons = document.querySelectorAll(".floor-button");
@@ -93,6 +105,7 @@ for (const button of floorButtons) {
     // Highlight the button that was clicked
     button.classList.add("floor-button-active");
 
-    drawFloor(button.dataset.floor, seatStates);
+    currentFloor = Number(button.dataset.floor);
+    drawFloor(currentFloor, currentSeats);
   });
 }

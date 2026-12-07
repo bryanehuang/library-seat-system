@@ -37,6 +37,13 @@ export {
 export {
   doc,
   getDoc,
+  getDocs,
   setDoc,
-  serverTimestamp
+  deleteDoc,
+  serverTimestamp,
+  collection,
+  query,
+  where,
+  onSnapshot,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";

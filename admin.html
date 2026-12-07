@@ -8,7 +8,7 @@
 </head>
 <body class="auth-pending">
   <h1>Admin Dashboard</h1>
-  <p>This page shows the data saved in this browser.</p>
+  <p>This page shows the data of every student. It updates by itself when anything changes.</p>
   <p><a href="seat-map.html">Seat Map</a> · <a href="qr-codes.html">Seat QR Codes</a></p>
 
   <h2>Seat Usage</h2>
@@ -24,6 +24,19 @@
     <tbody class="usage-table-body"></tbody>
   </table>
 
+  <h2>Students</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Student ID</th>
+        <th>Current seat</th>
+        <th>Total reading time</th>
+        <th>Violations</th>
+      </tr>
+    </thead>
+    <tbody class="student-table-body"></tbody>
+  </table>
+
   <h2>Violation Records</h2>
   <p>Total violations: <strong class="violation-count">0</strong></p>
   <table class="data-table">
@@ -32,6 +45,7 @@
         <th>Time</th>
         <th>Type</th>
         <th>Seat</th>
+        <th>Student ID</th>
       </tr>
     </thead>
     <tbody class="violation-table-body"></tbody>
@@ -41,18 +55,11 @@
   <p><a href="qr-codes.html">Print the QR codes for every seat</a></p>
 
   <h2>Reset</h2>
-  <p>Delete all data saved in this browser, for example before a demo.</p>
+  <p>Delete every seat, reading time and violation record, for example before a demo. Accounts are kept.</p>
   <div class="action-buttons">
     <button type="button" class="action-button danger-button reset-button">Reset all data</button>
   </div>
 
-  <script src="rules.js"></script>
-  <script src="admin.js"></script>
-  <script type="module">
-    import { requireLogin } from "./account.js";
-
-    // Only admins can use this page
-    requireLogin(["admin"]);
-  </script>
+  <script type="module" src="admin.js"></script>
 </body>
 </html>

@@ -29,13 +29,6 @@
 
   <!-- QR code library: qrcode-generator 1.4.4 by Kazuhiko Arase (MIT license) -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-  <script src="rules.js"></script>
-  <script src="qr-codes.js"></script>
-  <script type="module">
-    import { requireLogin } from "./account.js";
-
-    // Only admins can use this page
-    requireLogin(["admin"]);
-  </script>
+  <script type="module" src="qr-codes.js"></script>
 </body>
 </html>

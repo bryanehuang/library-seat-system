@@ -1,3 +1,9 @@
+import { requireLogin } from "./account.js";
+import { makeSeatId, SEATS_PER_FLOOR } from "./rules.js";
+
+// Only admins can use this page
+await requireLogin(["admin"]);
+
 // The address of the live website.
 // The QR codes must point here, not to a file on this computer,
 // because a phone can only open pages on the internet.

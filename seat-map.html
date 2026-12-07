@@ -25,14 +25,6 @@
   <h2 class="floor-title">Floor 1</h2>
   <div class="floor-plan"></div>
 
-  <script src="rules.js"></script>
-  <script src="library-layout.js"></script>
-  <script src="seat-map.js"></script>
-  <script type="module">
-    import { requireLogin } from "./account.js";
-
-    // Students and admins can use this page
-    requireLogin(["student", "admin"]);
-  </script>
+  <script type="module" src="seat-map.js"></script>
 </body>
 </html>

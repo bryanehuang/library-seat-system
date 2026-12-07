@@ -5,7 +5,7 @@
 // - a facility: a place without seats, such as the entrance or the stairs
 //
 // `place` is the name of the area's position in the floor plan grid (see style.css).
-const FLOOR_LAYOUTS = {
+export const FLOOR_LAYOUTS = {
   1: [
     { name: "Window Seats", place: "window", firstSeat: 1, seatCount: 20, columns: 10 },
     { name: "Reading Tables", place: "tables", firstSeat: 21, seatCount: 40, columns: 8 },

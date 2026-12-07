@@ -1,20 +1,17 @@
-// Turn milliseconds into a text like "1 h 02 min 05 s"
-function formatDuration(milliseconds) {
-  const totalSeconds = Math.floor(milliseconds / 1000);
+import { requireLogin } from "./account.js";
+import { loadStudentRecord, loadMyViolations } from "./library-data.js";
+import { formatDate, formatDuration, getSuspensionEnd } from "./rules.js";
 
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
+// Only students can use this page
+const student = await requireLogin(["student"]);
 
-  return hours + " h " + String(minutes).padStart(2, "0") + " min " + String(seconds).padStart(2, "0") + " s";
-}
+// Load this student's data from the database
+const record = await loadStudentRecord(student.uid);
+const violations = await loadMyViolations(student.uid);
 
-// Load the total reading time (in milliseconds) from localStorage
-const totalReadingTime = JSON.parse(localStorage.getItem("totalReadingTime")) || 0;
-
-// Show it on the page
+// Show the total reading time
 const totalText = document.querySelector(".total-reading-time");
-totalText.textContent = formatDuration(totalReadingTime);
+totalText.textContent = formatDuration(record.totalReadingTime);
 
 // Badges and the total reading hours needed to earn each one
 const badges = [
@@ -24,7 +21,7 @@ const badges = [
 ];
 
 // Total reading time in hours (1 hour = 60 × 60 × 1000 milliseconds)
-const hoursRead = totalReadingTime / (60 * 60 * 1000);
+const hoursRead = record.totalReadingTime / (60 * 60 * 1000);
 
 // Show every badge on the page
 const badgeList = document.querySelector(".badge-list");
@@ -44,9 +41,6 @@ for (const badge of badges) {
   badgeList.appendChild(item);
 }
 
-// Load the violation records from localStorage
-const violations = JSON.parse(localStorage.getItem("violations")) || [];
-
 // Show how many violations there are
 const violationCount = document.querySelector(".violation-count");
 violationCount.textContent = violations.length;
@@ -62,10 +56,20 @@ for (const violation of violations) {
 
 // Show whether the student is suspended right now
 const accountStatus = document.querySelector(".account-status");
-const suspensionEnd = getSuspensionEnd();
+const suspensionEnd = getSuspensionEnd(violations, Date.now());
 
 if (suspensionEnd !== null) {
   accountStatus.textContent = "Suspended until " + formatDate(suspensionEnd);
 } else {
   accountStatus.textContent = "Active";
+}
+
+// Show where the student is sitting right now
+const currentSeat = document.querySelector(".current-seat");
+if (record.activeSeatId !== null) {
+  currentSeat.textContent = "";
+  const link = document.createElement("a");
+  link.href = "check-in.html?seat=" + record.activeSeatId;
+  link.textContent = record.activeSeatId;
+  currentSeat.appendChild(link);
 }

@@ -68,23 +68,30 @@ function showUserBar(profile) {
 // Use at the top of every protected page, e.g. requireLogin(["student"]).
 // - Nobody logged in: go to the login page, and come back here afterwards.
 // - Wrong kind of user (e.g. a student on an admin page): go to their own home page.
-// - Otherwise: show the page and give back the user's profile.
+// - Otherwise: show the page and give back { uid, studentId, role }.
+// When the browser is sent to another page, this never gives anything back,
+// so the rest of the page's code simply does not run.
 export async function requireLogin(allowedRoles) {
   const user = await waitForUser();
 
   if (user === null) {
     window.location.replace("login.html?next=" + encodeURIComponent(currentPage()));
-    return null;
+    return waitForever();
   }
 
   const profile = await loadProfile(user);
 
   if (!allowedRoles.includes(profile.role)) {
     window.location.replace(homePageFor(profile.role));
-    return null;
+    return waitForever();
   }
 
   showUserBar(profile);
   document.body.classList.remove("auth-pending");
-  return profile;
+  return { uid: user.uid, studentId: profile.studentId, role: profile.role };
+}
+
+// A promise that never finishes: used while the browser goes to another page
+function waitForever() {
+  return new Promise(function () {});
 }

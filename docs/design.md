@@ -1,48 +1,104 @@
 # Design Notes
 
 This document explains how the Library Seat Management System is built:
-its pages, the seat states, the data it saves, its rules, and how it was tested.
+its pages, accounts, the seat states, the data it saves, its rules, and how it
+was tested.
 
 ## 1. Architecture
 
-The system has no server. Every page is a static HTML file with its own
-JavaScript file. Shared rules live in `rules.js`, shared styles in `style.css`,
-and all data is saved in the browser's `localStorage`.
+The website is a set of static HTML files hosted on GitHub Pages. There is no
+server of our own: the pages talk directly to **Firebase**, Google's online
+service, for two things:
+
+- **Firebase Authentication**: accounts, passwords, logging in and out
+- **Cloud Firestore**: the shared online database
+
+Because the browser does the work, the **Firestore security rules**
+(`firestore.rules`) are the real protection. They run on Google's servers and
+decide who may read or change each record, so they cannot be skipped by changing
+the JavaScript in the browser.
+
+The code is split into layers. Every script is a JavaScript module
+(`import` / `export`).
 
 ```mermaid
-flowchart LR
-  subgraph Browser
-    Pages["HTML pages<br/>(structure)"]
-    CSS["style.css<br/>(appearance)"]
-    JS["Page scripts<br/>(behavior)"]
-    Rules["rules.js<br/>(shared rules)"]
-    Storage[("localStorage<br/>(saved data)")]
+flowchart TD
+  subgraph Browser["Browser (GitHub Pages)"]
+    Pages["Page scripts<br/>check-in.js, seat-map.js, my-reading.js,<br/>admin.js, qr-codes.js, login.js"]
+    Account["account.js<br/>login check, roles, user bar"]
+    Data["library-data.js<br/>read and save library data"]
+    Rules["rules.js + account-rules.js<br/>pure rules (no data access)"]
+    FB["firebase.js<br/>connection to Firebase"]
   end
-  Pages --> CSS
-  Pages --> JS
-  JS --> Rules
-  JS <--> Storage
-  Rules --> Storage
-  GitHub["GitHub Pages<br/>(hosting)"] --> Pages
+  subgraph Google["Firebase (Google)"]
+    Auth["Authentication"]
+    Store[("Cloud Firestore")]
+    SecRules["Security rules<br/>firestore.rules"]
+  end
+  Pages --> Account
+  Pages --> Data
+  Pages --> Rules
+  Data --> Rules
+  Account --> FB
+  Data --> FB
+  FB --> Auth
+  FB --> SecRules --> Store
 ```
+
+The rules in `rules.js` only calculate answers from the data they are given,
+for example "which buttons can this student press on this seat?". They never
+read or save data. This keeps them easy to test without a browser or a database.
 
 | File | Role |
 |------|------|
-| `index.html` | Home page |
-| `seat-map.html` + `seat-map.js` | Seat map: draws the floor plan with floor switching |
-| `library-layout.js` | Floor plan data: the areas of each floor and which seats are in each area |
+| `index.html` | Public home page with a link to log in |
+| `login.html` + `login.js` | Log in and register |
+| `student-home.html` | Student home page |
+| `seat-map.html` + `seat-map.js` | Seat map: draws the floor plan, updates live |
+| `library-layout.js` | Floor plan data: the areas of each floor and their seats |
 | `check-in.html` + `check-in.js` | Check in, take a break, check out |
-| `my-reading.html` + `my-reading.js` | Reading time, badges, violations, account status |
-| `admin.html` + `admin.js` | Seat usage, violation records, reset |
+| `my-reading.html` + `my-reading.js` | Current seat, reading time, badges, violations, account status |
+| `admin.html` + `admin.js` | Seat usage, students, violation records, reset; updates live |
 | `qr-codes.html` + `qr-codes.js` | Printable QR codes for every seat |
-| `rules.js` | Rule values and helper functions shared by the pages |
+| `firebase.js` | Connection to the Firebase project |
+| `account.js` | `requireLogin`, profiles, user bar, log out |
+| `account-rules.js` | Student ID, password and redirect rules |
+| `library-data.js` | Every read and save of seats, student records and violations |
+| `rules.js` | Library rules and helper functions |
+| `firestore.rules` | Database security rules |
+| `tests/rules-test.js` | Automatic tests for `rules.js` and `account-rules.js` |
 | `style.css` | Styles for every page |
 
-## 2. Sitemap
+## 2. Accounts and Roles
+
+- A student registers with a student ID and a password. Firebase Authentication
+  needs an email address, so the student ID is turned into one that is never
+  used for mail: `410012345` → `410012345@students.library.example`.
+- Each account has a profile `users/{uid}` with its role: `student` or `admin`.
+  Students can only create a student profile for themselves. The admin profile
+  is made by hand in the Firebase console, and no one can change a role from the
+  website.
+- Every protected page starts with `requireLogin([...roles])`:
+  - not logged in → go to the login page, then come back to this page
+    (this is how scanning a QR code leads back to the seat);
+  - wrong role → go to the user's own home page;
+  - otherwise → show the page.
+
+| Page | Student | Admin |
+|------|:---:|:---:|
+| Seat Map | ✓ | ✓ |
+| Check-in | ✓ | |
+| My Reading | ✓ | |
+| Admin Dashboard | | ✓ |
+| Seat QR Codes | | ✓ |
+
+## 3. Sitemap
 
 ```mermaid
 flowchart TD
   Home["Home<br/>index.html"]
+  Login["Log in / Register<br/>login.html"]
+  SHome["Student Home<br/>student-home.html"]
   Map["Seat Map<br/>seat-map.html"]
   Check["Check-in<br/>check-in.html?seat=F1-001"]
   Reading["My Reading<br/>my-reading.html"]
@@ -50,26 +106,25 @@ flowchart TD
   QR["Seat QR Codes<br/>qr-codes.html"]
   Phone(["Phone scans a seat's QR code"])
 
-  Home --> Map
-  Home --> Reading
-  Home --> Admin
+  Home --> Login
+  Login -- "student" --> SHome
+  Login -- "admin" --> Admin
+  SHome --> Map
+  SHome --> Reading
   Map -- "click a seat" --> Check
-  Check -- "Back to Seat Map" --> Map
-  Check -- "already using another seat" --> Check
+  Reading -- "current seat" --> Check
+  Admin --> Map
   Admin --> QR
   QR -. "printed and stuck on seats" .-> Phone
-  Phone --> Check
-  Map --> Home
-  Reading --> Home
-  Admin --> Home
-  QR --> Admin
+  Phone -- "not logged in" --> Login
+  Login -- "back to the scanned seat" --> Check
+  Phone -- "logged in" --> Check
 ```
 
-## 3. Seat States
+## 4. Seat States
 
 Each seat is always in one of three states. Each state allows only some
-actions (see `allowedActions` in `check-in.js`). This design is a
-**state machine**.
+actions. This design is a **state machine**.
 
 ```mermaid
 stateDiagram-v2
@@ -85,54 +140,90 @@ stateDiagram-v2
   OnBreak --> Available: Check out
 ```
 
-Two more rules can turn buttons off:
+`getSeatActions` in `rules.js` decides which buttons are on, in this order:
 
-- **Suspension:** a suspended device cannot go from *Available* to *Occupied*.
-  It can still return from a break and check out, so it can always free its seat.
-- **One device, one seat:** if this device is already using another seat
-  (reading or on a break), every button on this seat's page is turned off, and a
-  link to the other seat is shown.
+1. **Someone else's seat:** every button is off.
+2. **One student, one seat:** if the student is already using another seat,
+   every button is off and a link to that seat is shown.
+3. **Suspension:** a suspended student cannot check in to a free seat. They can
+   still return from a break and check out, so they can always free their seat.
+4. Otherwise, the buttons of the state machine above.
 
-## 4. What Happens When a Button Is Clicked
+## 5. What Happens When a Button Is Clicked
 
-The order matters: all data is saved first, and the buttons are updated last,
-so the rules always see the newest data.
+Everything happens inside a Firestore **transaction**. Firestore reads the seat
+and the student's record, the rules are checked again with this newest data, and
+all changes are saved together, or none of them are. If two phones press
+"Check in" on the same seat at the same moment, Firestore runs one of the
+transactions again with the new data, so the second student is refused.
 
 ```mermaid
 flowchart TD
-  Click(["Button clicked"]) --> Save["Save and show the new seat state<br/>(seatStates)"]
-  Save --> A{"Which button?"}
-  A -- "Check in" --> StartRead["startReadingSession()"]
-  A -- "Take a break" --> FinishRead1["finishReadingSession()<br/>may add 'Forgot to check out'"]
-  A -- "Check out" --> FinishRead2["finishReadingSession()<br/>may add 'Forgot to check out'"]
-  StartRead --> FinishBreak1["finishBreak()<br/>may add 'Break timeout'"]
-  FinishRead1 --> StartBreak["startBreak()"]
-  FinishRead2 --> FinishBreak2["finishBreak()<br/>may add 'Break timeout'"]
-  FinishBreak1 --> Update["updateButtons()<br/>apply all rules"]
-  StartBreak --> Update
-  FinishBreak2 --> Update
+  Click(["Button clicked"]) --> V["Load my violations<br/>→ getSuspensionEnd()"]
+  V --> T["Start transaction:<br/>read seats/{seatId} and students/{uid}"]
+  T --> Allowed{"getSeatActions()<br/>still allowed?"}
+  Allowed -- "no" --> Refuse["Stop, nothing saved,<br/>show a message"]
+  Allowed -- "yes" --> Result["getActionResult():<br/>new state, reading time to add,<br/>violations"]
+  Result --> W1["Save or delete the seat"]
+  W1 --> W2["Save the student's record"]
+  W2 --> W3["Add a violation record<br/>for each broken rule"]
+  W3 --> Commit["Firestore checks the security rules<br/>and saves everything together"]
+  Commit --> Show["Load the newest data<br/>and update the page"]
+  Refuse --> Show
 ```
 
-## 5. Data Model (localStorage)
+`getActionResult` works out what the button does:
 
-`localStorage` can only store text, so every value is saved with
-`JSON.stringify` and read back with `JSON.parse`.
+- Leaving a seat after reading (break or check-out): add the reading time,
+  at most 8 hours. Longer than 8 hours adds a **Forgot to check out** violation.
+- Leaving a break (back or check-out): longer than 30 minutes adds a
+  **Break timeout** violation.
 
-| Key | Format | Example | Written by | Read by |
-|-----|--------|---------|------------|---------|
-| `seatStates` | Object: seat ID → state | `{"F1-001":"occupied","F1-005":"break"}` | check-in | seat map, check-in, admin |
-| `readingSession` | Object: seat and start time of the current visit | `{"seatId":"F1-001","startTime":1796523845123}` | check-in | check-in, rules.js |
-| `breakSession` | Object: seat and start time of the current break | `{"seatId":"F1-001","startTime":1796524000000}` | check-in | check-in, rules.js |
-| `totalReadingTime` | Number of milliseconds | `36000000` (10 hours) | check-in | My Reading |
-| `violations` | Array of records | `[{"type":"Break timeout","seatId":"F1-001","time":1796525845123}]` | check-in | My Reading, admin, rules.js |
+## 6. Data Model (Cloud Firestore)
+
+| Collection | Document ID | Fields | Example |
+|------------|-------------|--------|---------|
+| `users` | account ID (uid) | `studentId`, `role`, `createdAt` | `{ studentId: "410012345", role: "student" }` |
+| `seats` | seat ID | `state`, `holderUid`, `holderStudentId`, `startTime` | `F1-007: { state: "break", holderUid: "Xy3…", holderStudentId: "410012345", startTime: 1796523845123 }` |
+| `students` | account ID (uid) | `studentId`, `totalReadingTime`, `activeSeatId` | `{ studentId: "410012345", totalReadingTime: 36000000, activeSeatId: "F1-007" }` |
+| `violations` | automatic | `uid`, `studentId`, `type`, `seatId`, `time` | `{ studentId: "410012345", type: "Break timeout", seatId: "F1-007", time: 1796525845123 }` |
 
 Notes:
 
-- A seat that is not in `seatStates` is available. Only used seats are saved.
+- A seat without a document is **available**. Only seats in use are saved, and
+  checking out deletes the seat's document.
+- `startTime` is when the current reading or break started.
 - Times are milliseconds since 1 January 1970, from `Date.now()`.
-- The admin **Reset all data** button removes every key with `localStorage.clear()`.
+- A student who has never checked in has no `students` document; this means
+  0 reading time and no seat.
+- The seat map and the admin page use `onSnapshot`, so Firestore sends them every
+  change and they update by themselves.
+- My Reading reads violations with `where("uid", "==", uid)` and sorts them in
+  JavaScript, so no extra database index is needed.
+- The admin **Reset all data** button deletes every document in `seats`,
+  `students` and `violations`. Accounts (`users`) are kept.
 
-## 6. Rules
+## 7. Security Rules
+
+| Collection | Read | Write |
+|------------|------|-------|
+| `users` | own profile; admin: all | create own student profile only; no changes |
+| `seats` | every logged-in user | take a free seat or change your own seat; check out only your own seat; admin can delete |
+| `students` | own record; admin: all | own record only; admin can delete |
+| `violations` | own violations; admin: all | add violations about yourself only; no changes; admin can delete |
+
+The rules also keep the records consistent with each other:
+
+- A seat record must belong to the logged-in student, and their student record
+  must point to that seat after the same save. A student can therefore never hold
+  two seats.
+- When a student's current seat changes, the old seat must be given up in the
+  same save.
+- Reading time can only grow when leaving a seat the student was reading at, and
+  by at most 8 hours at a time.
+- Seat IDs must be real seats (`F1-001` to `F3-100`).
+
+## 8. Rules
 
 All rule values are defined in `rules.js`, so a rule can be changed in one place.
 Values in this version:
@@ -153,32 +244,43 @@ Gold Reader 100 h.
 The suspension is worked out from the violation records every time it is
 needed. No "suspended" flag is saved, so a suspension ends by itself.
 
-## 7. Testing
+## 9. Testing
 
-**Simulated tests.** The check-in logic was tested in Node.js with a fake
-browser (fake page elements, fake `localStorage`, and a clock that can be moved
-forward). 44 test cases cover:
+**Automatic tests.** `tests/rules-test.js` has 45 test cases for the pure rule
+functions. Run them with `node tests/rules-test.js`. They cover:
 
-- The state machine: which buttons are on in each state, and the saved state
-- Reading time: counting, not counting breaks, the 8-hour cap
-- Break timeout: 29, 30 and 31 minutes (boundary cases), counted only once
-- Forgot to check out: 3, 8 and 9 hours (boundary cases)
+- Seat IDs: format, real and unreal seats
+- Which buttons are on: free seat, own seat while reading or on a break,
+  someone else's seat, already using another seat, suspended students
+- What a button does: reading time, the 8-hour cap, break timeout at 20, 30
+  and 45 minutes (30 minutes is still allowed), forgot to check out
 - Suspension: 3 recent violations, old violations ignored, suspension ending,
-  suspended students on a break
-- One device, one seat: blocked seats, the link to the active seat, freeing the seat
+  violations not in time order
+- Accounts: student ID checks, email conversion, safe redirects after login
 
-The same 44 tests passed before and after the check-in code was split into
-smaller functions, which shows the change kept the behavior the same.
+**Simulated database test.** `library-data.js` was also run in Node.js against
+a fake in-memory database, with a clock that can be moved forward. Two students
+used the system together: the second student could not take or check out the
+first student's seat, a student could not take two seats, reading time and
+violations were saved correctly, a third violation led to a suspension, and
+Reset emptied the data.
 
-**Manual tests.** Each feature was also checked in a real browser. Long waits
-(30 minutes, 8 hours, 10 hours) were tested by changing saved times and totals
-in the browser console instead of waiting.
+**Manual test plan.** Features that need a real browser and the real database
+are checked by hand with two student accounts at the same time (a normal window
+and a private window): live updates, seat conflicts, logging in after scanning
+a QR code, and the role checks of each page. The security rules can be tried in the Firebase
+console's **Rules Playground**.
 
-## 8. Limitations and Future Work
+Earlier versions (stored in `localStorage`) were tested with 44 simulated
+browser tests, which also checked that splitting the check-in code into smaller
+functions kept the behavior the same.
+
+## 10. Limitations and Future Work
 
 | Limitation | Why | Possible fix |
 |------------|-----|--------------|
-| Data stays on one device | `localStorage` belongs to one browser | A back-end server with a shared database |
-| Violations are found only when a button is pressed | There is no server checking in the background | A server job that checks all seats at closing time |
-| Anyone can open the Admin Dashboard | There is no login | Accounts and a login checked by a server |
+| A student could change their own reading time (up to 8 h at a time) or skip writing a violation with the browser's developer tools | The browser calculates the results; the free Firebase plan has no server code | Cloud Functions (paid Blaze plan) or our own server to calculate and save results |
+| Violations are found only when the student presses a button | Nothing checks the seats in the background | A scheduled server job that checks all seats at closing time |
+| A seat left on a break, or never checked out, stays taken until its student returns | Same as above | The scheduled job, or an admin button to free a seat |
+| Times come from each device's clock | `Date.now()` runs in the browser | Server timestamps |
 | The QR code page needs the internet | The QR code library is loaded from a CDN | Save a copy of the library in the project |

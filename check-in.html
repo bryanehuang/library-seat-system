@@ -21,13 +21,6 @@
     <button type="button" class="action-button" data-action="check-out">Check out</button>
   </div>
 
-  <script src="rules.js"></script>
-  <script src="check-in.js"></script>
-  <script type="module">
-    import { requireLogin } from "./account.js";
-
-    // Only students can check in
-    requireLogin(["student"]);
-  </script>
+  <script type="module" src="check-in.js"></script>
 </body>
 </html>

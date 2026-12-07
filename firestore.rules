@@ -19,7 +19,20 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
     }
 
-    // User profiles: users/{uid} = { studentId, role, createdAt }
+    // Is this the student ID of the account that is logged in?
+    function isOwnStudentId(studentId) {
+      return request.auth.token.email == studentId + "@students.library.example";
+    }
+
+    function seatPath(seatId) {
+      return /databases/$(database)/documents/seats/$(seatId);
+    }
+
+    function studentPath(uid) {
+      return /databases/$(database)/documents/students/$(uid);
+    }
+
+    // ----- User profiles: users/{uid} = { studentId, role, createdAt } -----
     match /users/{userId} {
       // You can read your own profile; admins can read every profile
       allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
@@ -30,10 +43,111 @@ service cloud.firestore {
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly(["studentId", "role", "createdAt"])
         && request.resource.data.role == "student"
-        && request.auth.token.email == request.resource.data.studentId + "@students.library.example";
+        && isOwnStudentId(request.resource.data.studentId);
 
       // Nobody can change a role or delete a profile from the website
       allow update, delete: if false;
+    }
+
+    // ----- Seats in use: seats/{seatId} = { state, holderUid, holderStudentId, startTime } -----
+    // A seat without a document is available.
+    match /seats/{seatId} {
+      // A seat record written by the student who is using the seat.
+      // The student's own record must point to this seat after the same save,
+      // so a student can never hold two seats.
+      function isOwnSeatRecord() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(["state", "holderUid", "holderStudentId", "startTime"])
+          && data.state in ["occupied", "break"]
+          && data.holderUid == request.auth.uid
+          && isOwnStudentId(data.holderStudentId)
+          && data.startTime is number
+          && getAfter(studentPath(request.auth.uid)).data.activeSeatId == seatId;
+      }
+
+      // Every logged-in user can see which seats are taken
+      allow read: if isSignedIn();
+
+      // Take a free seat (only real seats: F1-001 to F3-100)
+      allow create: if isSignedIn()
+        && seatId.matches("F[1-3]-(0[0-9][1-9]|0[1-9]0|100)")
+        && isOwnSeatRecord();
+
+      // Take a break or come back: only on your own seat
+      allow update: if isSignedIn()
+        && resource.data.holderUid == request.auth.uid
+        && isOwnSeatRecord();
+
+      // Check out: only your own seat. Admins can clear any seat.
+      allow delete: if isSignedIn()
+        && (resource.data.holderUid == request.auth.uid || isAdmin());
+    }
+
+    // ----- Student records: students/{uid} = { studentId, totalReadingTime, activeSeatId } -----
+    match /students/{userId} {
+      // A student's own record. Its current seat (if any) must really be
+      // held by this student after the same save.
+      function isOwnStudentRecord() {
+        let data = request.resource.data;
+        return isSignedIn()
+          && request.auth.uid == userId
+          && data.keys().hasOnly(["studentId", "totalReadingTime", "activeSeatId"])
+          && isOwnStudentId(data.studentId)
+          && data.totalReadingTime is number
+          && (data.activeSeatId == null || getAfter(seatPath(data.activeSeatId)).data.holderUid == userId);
+      }
+
+      // Reading time can only grow when leaving a seat the student was reading at,
+      // and by at most 8 hours (28,800,000 ms) at a time
+      function isFairReadingTime() {
+        let added = request.resource.data.totalReadingTime - resource.data.totalReadingTime;
+        return added == 0
+          || (added > 0
+            && added <= 28800000
+            && resource.data.activeSeatId != null
+            && get(seatPath(resource.data.activeSeatId)).data.state == "occupied");
+      }
+
+      // When the current seat changes, the old seat must be given up in the same save
+      function leavesOldSeat() {
+        let oldSeatId = resource.data.activeSeatId;
+        return oldSeatId == null
+          || oldSeatId == request.resource.data.activeSeatId
+          || !existsAfter(seatPath(oldSeatId))
+          || getAfter(seatPath(oldSeatId)).data.holderUid != userId;
+      }
+
+      // You can read your own record; admins can read every record
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      // The first record of a student starts with no reading time
+      allow create: if isOwnStudentRecord()
+        && request.resource.data.totalReadingTime == 0;
+
+      allow update: if isOwnStudentRecord()
+        && request.resource.data.studentId == resource.data.studentId
+        && isFairReadingTime()
+        && leavesOldSeat();
+
+      // Only admins can delete records (the Reset button)
+      allow delete: if isAdmin();
+    }
+
+    // ----- Violations: violations/{id} = { uid, studentId, type, seatId, time } -----
+    match /violations/{violationId} {
+      // You can read your own violations; admins can read all of them
+      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+
+      // A violation can only be written about yourself, with one of the known types
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(["uid", "studentId", "type", "seatId", "time"])
+        && request.resource.data.uid == request.auth.uid
+        && isOwnStudentId(request.resource.data.studentId)
+        && request.resource.data.type in ["Break timeout", "Forgot to check out"];
+
+      // A student cannot change or delete a violation; admins can delete them (the Reset button)
+      allow update: if false;
+      allow delete: if isAdmin();
     }
   }
 }
