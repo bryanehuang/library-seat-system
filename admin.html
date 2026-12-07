@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard - Library Seat Management System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <p><a href="index.html">← Back to Home</a></p>
+  <h1>Admin Dashboard</h1>
+  <p>This page shows the data saved in this browser.</p>
+
+  <h2>Seat Usage</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Floor</th>
+        <th>Available</th>
+        <th>Occupied</th>
+        <th>On break</th>
+      </tr>
+    </thead>
+    <tbody class="usage-table-body"></tbody>
+  </table>
+
+  <h2>Violation Records</h2>
+  <p>Total violations: <strong class="violation-count">0</strong></p>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Type</th>
+        <th>Seat</th>
+      </tr>
+    </thead>
+    <tbody class="violation-table-body"></tbody>
+  </table>
+
+  <h2>Reset</h2>
+  <p>Delete all data saved in this browser, for example before a demo.</p>
+  <div class="action-buttons">
+    <button type="button" class="action-button danger-button reset-button">Reset all data</button>
+  </div>
+
+  <script src="rules.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

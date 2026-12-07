@@ -1,6 +1,15 @@
 // Library rules shared by several pages.
 // Load this file before the page's own script.
 
+// The library has 3 floors with 100 seats on each floor
+const FLOOR_COUNT = 3;
+const SEATS_PER_FLOOR = 100;
+
+// Build a seat ID from a floor and a seat number, e.g. (1, 7) -> "F1-007"
+function makeSeatId(floorNumber, seatNumber) {
+  return "F" + floorNumber + "-" + String(seatNumber).padStart(3, "0");
+}
+
 // Rule: a break may last at most 30 minutes
 const BREAK_TIME_LIMIT = 30 * 60 * 1000;
 

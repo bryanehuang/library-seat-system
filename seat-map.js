@@ -6,7 +6,7 @@ const seatStates = JSON.parse(localStorage.getItem("seatStates")) || {};
 const seatGrid = document.querySelector(".seat-grid");
 const floorTitle = document.querySelector(".floor-title");
 
-// Create all 100 seats of one floor
+// Create all the seats of one floor
 function showFloor(floorNumber) {
   // Update the title, e.g. "Floor 2"
   floorTitle.textContent = "Floor " + floorNumber;
@@ -14,8 +14,8 @@ function showFloor(floorNumber) {
   // Remove the seats of the previous floor
   seatGrid.innerHTML = "";
 
-  for (let number = 1; number <= 100; number++) {
-    const seatId = "F" + floorNumber + "-" + String(number).padStart(3, "0");
+  for (let number = 1; number <= SEATS_PER_FLOOR; number++) {
+    const seatId = makeSeatId(floorNumber, number);
 
     const seat = document.createElement("li");
     // Look up the seat's state; unlisted seats are available

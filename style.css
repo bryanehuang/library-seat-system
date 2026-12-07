@@ -183,6 +183,36 @@ a:hover {
   border-style: dashed;
 }
 
+/* Data tables on the Admin Dashboard */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #ffffff;
+}
+
+.data-table th,
+.data-table td {
+  border: 1px solid #d6cfc0;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.data-table th {
+  background-color: #2f5d50;
+  color: #ffffff;
+}
+
+/* The last row of the seat usage table */
+.total-row {
+  font-weight: bold;
+}
+
+/* A button that deletes data: red, so it stands out as dangerous */
+.danger-button {
+  border-color: #a33a3a;
+  color: #a33a3a;
+}
+
 /* Small screens (phones): single column and smaller title */
 @media (max-width: 600px) {
   h1 {
