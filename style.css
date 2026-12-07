@@ -52,20 +52,65 @@ a:hover {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
-/* Seat map: seats arranged in a grid */
-.seat-grid {
+/* Floor plan: the areas of one floor, placed like a real map.
+   Each name below is a position that an area can use (see library-layout.js). */
+.floor-plan {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 0.7fr;
+  grid-template-areas:
+    "window   window   window  window"
+    "tables   tables   corner  stairs"
+    "tables   tables   side    desk"
+    "entrance shelves  side    desk";
+  gap: 8px;
+  border: 3px solid #2f5d50;
+  border-radius: 8px;
+  padding: 8px;
+  background-color: #ebe5d8;
+}
+
+/* One area of the floor */
+.map-area {
+  background-color: #ffffff;
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.map-area h3 {
+  font-size: 13px;
+  margin: 0 0 6px;
+  color: #2f5d50;
+}
+
+/* A place without seats, such as the entrance or the stairs */
+.map-facility {
+  background-color: #d9d3c4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.map-facility h3 {
+  margin: 0;
+  color: #555555;
+}
+
+/* The seats of one area; the number of columns comes from library-layout.js */
+.area-seats {
   list-style: none;
   padding: 0;
+  margin: 0;
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: 4px;
 }
 
 /* A single seat box */
 .seat {
   border: 2px solid #2f5d50;
   border-radius: 6px;
-  padding: 8px 4px;
+  padding: 6px 2px;
   text-align: center;
   font-size: 12px;
 }
@@ -252,8 +297,14 @@ a:hover {
     grid-template-columns: 1fr;
   }
 
-  .seat-grid {
-    grid-template-columns: repeat(5, 1fr);
+  /* Phones: areas stacked from top to bottom, seats wrap to fit the screen */
+  .floor-plan {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .area-seats {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   }
 
   .badge-list {

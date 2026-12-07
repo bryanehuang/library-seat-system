@@ -29,7 +29,8 @@ flowchart LR
 | File | Role |
 |------|------|
 | `index.html` | Home page |
-| `seat-map.html` + `seat-map.js` | Seat map with floor switching |
+| `seat-map.html` + `seat-map.js` | Seat map: draws the floor plan with floor switching |
+| `library-layout.js` | Floor plan data: the areas of each floor and which seats are in each area |
 | `check-in.html` + `check-in.js` | Check in, take a break, check out |
 | `my-reading.html` + `my-reading.js` | Reading time, badges, violations, account status |
 | `admin.html` + `admin.js` | Seat usage, violation records, reset |

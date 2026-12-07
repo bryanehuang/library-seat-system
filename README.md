@@ -11,7 +11,7 @@ badges, and records rule violations.
 | Page | What it does |
 |------|--------------|
 | **Home** (`index.html`) | Introduction and links to every page |
-| **Seat Map** (`seat-map.html`) | All 300 seats (3 floors × 100 seats), colored by state: available, occupied, or on break |
+| **Seat Map** (`seat-map.html`) | A floor plan of each floor (3 floors × 100 seats) that shows where every seat is, colored by state: available, occupied, or on break |
 | **Check-in** (`check-in.html?seat=F1-001`) | Check in, take a break, or check out of one seat. Opened by scanning the seat's QR code |
 | **My Reading** (`my-reading.html`) | Total reading time, badges, violation records, and account status |
 | **Admin Dashboard** (`admin.html`) | Seat usage per floor, all violation records, and a button to reset all data |
@@ -55,7 +55,8 @@ To try the app with a clean start, open the **Admin Dashboard** and press
 
 ```
 index.html        Home page
-seat-map.html/js  Seat map with floor switching
+seat-map.html/js  Seat map: floor plan with floor switching
+library-layout.js Floor plan data: the areas of each floor and their seats
 check-in.html/js  Check-in page for one seat
 my-reading.html/js  Reading time, badges, violations, account status
 admin.html/js     Admin Dashboard

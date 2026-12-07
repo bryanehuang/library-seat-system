@@ -2,38 +2,82 @@
 // Seats that are not listed here are available
 const seatStates = JSON.parse(localStorage.getItem("seatStates")) || {};
 
-// Find the seat grid and the floor title on the page
-const seatGrid = document.querySelector(".seat-grid");
+// Find the floor plan and the floor title on the page
+const floorPlan = document.querySelector(".floor-plan");
 const floorTitle = document.querySelector(".floor-title");
 
-// Create all the seats of one floor
-function showFloor(floorNumber) {
-  // Update the title, e.g. "Floor 2"
+// How each seat state is read out by screen readers
+const seatStateNames = {
+  "available": "available",
+  "occupied": "occupied",
+  "break": "on break"
+};
+
+// Make one seat: a link to its check-in page, colored by its state
+function createSeat(floorNumber, seatNumber, states) {
+  const seatId = makeSeatId(floorNumber, seatNumber);
+
+  // Look up the seat's state; unlisted seats are available
+  const state = states[seatId] || "available";
+
+  const seat = document.createElement("li");
+  seat.classList.add("seat", "seat-" + state);
+
+  // Each seat links to its check-in page, like scanning its QR code.
+  // The map shows only the number (e.g. "007"), because the floor is in the title.
+  const link = document.createElement("a");
+  link.href = "check-in.html?seat=" + seatId;
+  link.textContent = String(seatNumber).padStart(3, "0");
+  link.title = seatId;
+  link.setAttribute("aria-label", "Seat " + seatId + ", " + seatStateNames[state]);
+  seat.appendChild(link);
+
+  return seat;
+}
+
+// Draw the floor plan of one floor.
+// `states` tells which seats are taken, so the same drawing works with any data source.
+function drawFloor(floorNumber, states) {
   floorTitle.textContent = "Floor " + floorNumber;
 
-  // Remove the seats of the previous floor
-  seatGrid.innerHTML = "";
+  // Remove the areas of the previous floor
+  floorPlan.innerHTML = "";
 
-  for (let number = 1; number <= SEATS_PER_FLOOR; number++) {
-    const seatId = makeSeatId(floorNumber, number);
+  for (const area of FLOOR_LAYOUTS[floorNumber]) {
+    // One box for each area, placed at its position in the floor plan
+    const box = document.createElement("section");
+    box.classList.add("map-area");
+    box.style.gridArea = area.place;
 
-    const seat = document.createElement("li");
-    // Look up the seat's state; unlisted seats are available
-    const state = seatStates[seatId] || "available";
-    seat.classList.add("seat", "seat-" + state);
+    const title = document.createElement("h3");
+    box.appendChild(title);
 
-    // Each seat links to its check-in page, like scanning its QR code
-    const link = document.createElement("a");
-    link.href = "check-in.html?seat=" + seatId;
-    link.textContent = seatId;
-    seat.appendChild(link);
+    if (area.seatCount === undefined) {
+      // A facility: only a name, no seats
+      box.classList.add("map-facility");
+      title.textContent = area.icon + " " + area.name;
+    } else {
+      // A seating area: its name, the seat numbers, and the seats
+      const lastSeat = area.firstSeat + area.seatCount - 1;
+      title.textContent = area.name + " (" + area.firstSeat + "–" + lastSeat + ")";
 
-    seatGrid.appendChild(seat);
+      const seatList = document.createElement("ul");
+      seatList.classList.add("area-seats");
+      seatList.style.setProperty("--columns", area.columns);
+
+      for (let number = area.firstSeat; number <= lastSeat; number++) {
+        seatList.appendChild(createSeat(floorNumber, number, states));
+      }
+
+      box.appendChild(seatList);
+    }
+
+    floorPlan.appendChild(box);
   }
 }
 
 // Start by showing floor 1
-showFloor(1);
+drawFloor(1, seatStates);
 
 // Find all floor buttons
 const floorButtons = document.querySelectorAll(".floor-button");
@@ -49,6 +93,6 @@ for (const button of floorButtons) {
     // Highlight the button that was clicked
     button.classList.add("floor-button-active");
 
-    showFloor(button.dataset.floor);
+    drawFloor(button.dataset.floor, seatStates);
   });
 }
