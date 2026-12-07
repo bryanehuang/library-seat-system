@@ -120,15 +120,21 @@ function showViolations(violations) {
 
 // ----- Live data: redraw a table whenever its data changes in the database -----
 
+// If some data cannot be loaded, say so at the top of the page
+const noticeText = document.querySelector(".notice");
+function showLoadError(error) {
+  noticeText.textContent = "Could not load the data: " + error.message;
+}
+
 let latestStudents = {};
 let latestViolations = [];
 
-watchCollection("seats", showSeatUsage);
+watchCollection("seats", showSeatUsage, showLoadError);
 
 watchCollection("students", function (students) {
   latestStudents = students;
   showStudents(latestStudents, latestViolations);
-});
+}, showLoadError);
 
 watchCollection("violations", function (violationRecords) {
   // Turn the records into a list, newest first
@@ -139,7 +145,7 @@ watchCollection("violations", function (violationRecords) {
 
   showViolations(latestViolations);
   showStudents(latestStudents, latestViolations);
-});
+}, showLoadError);
 
 // ----- Reset: delete all library data after asking first -----
 

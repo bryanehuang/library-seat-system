@@ -51,14 +51,16 @@ export async function loadMyViolations(uid) {
 // Watch a whole collection: `onChange` is called now, and again every time
 // anything in it changes, with an object like { "F1-007": {...}, "F2-010": {...} }.
 // This is what makes the seat map and the admin page update by themselves.
-export function watchCollection(collectionName, onChange) {
+// If the data cannot be loaded (for example, the security rules say no),
+// `onError` is called with the error instead.
+export function watchCollection(collectionName, onChange, onError) {
   return onSnapshot(collection(db, collectionName), function (snapshot) {
     const records = {};
     snapshot.forEach(function (recordDoc) {
       records[recordDoc.id] = recordDoc.data();
     });
     onChange(records);
-  });
+  }, onError);
 }
 
 // ----- Saving -----

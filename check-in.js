@@ -77,7 +77,11 @@ if (!isValidSeatId(seatId)) {
   seatStatusText.textContent = "Please scan the QR code on your seat.";
   disableAllButtons();
 } else {
-  await showSeat();
+  try {
+    await showSeat();
+  } catch (error) {
+    noticeText.textContent = "Could not load the seat: " + error.message;
+  }
 
   // When a button is clicked: save the action in the database, then show the newest data
   for (const button of actionButtons) {
@@ -91,7 +95,11 @@ if (!isValidSeatId(seatId)) {
         alert("Could not save: " + error.message);
       }
 
-      await showSeat();
+      try {
+        await showSeat();
+      } catch (error) {
+        noticeText.textContent = "Could not load the seat: " + error.message;
+      }
     });
   }
 }

@@ -89,6 +89,8 @@ let currentSeats = {};
 watchCollection("seats", function (seats) {
   currentSeats = seats;
   drawFloor(currentFloor, currentSeats);
+}, function (error) {
+  floorPlan.textContent = "Could not load the seats: " + error.message;
 });
 
 // Find all floor buttons

@@ -5,9 +5,16 @@ import { formatDate, formatDuration, getSuspensionEnd } from "./rules.js";
 // Only students can use this page
 const student = await requireLogin(["student"]);
 
-// Load this student's data from the database
-const record = await loadStudentRecord(student.uid);
-const violations = await loadMyViolations(student.uid);
+// Load this student's data from the database.
+// If it cannot be loaded, explain why and show empty data.
+let record = { totalReadingTime: 0, activeSeatId: null };
+let violations = [];
+try {
+  record = await loadStudentRecord(student.uid);
+  violations = await loadMyViolations(student.uid);
+} catch (error) {
+  document.querySelector(".notice").textContent = "Could not load your data: " + error.message;
+}
 
 // Show the total reading time
 const totalText = document.querySelector(".total-reading-time");
