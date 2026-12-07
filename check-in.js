@@ -98,63 +98,82 @@ if (seatId === null) {
   updateButtons(currentState);
 }
 
-// When an action button is clicked, update the seat status
+// ----- Reading time and break time -----
+
+// Check in: remember when and where the reading started
+function startReadingSession() {
+  const session = { seatId: seatId, startTime: Date.now() };
+  localStorage.setItem("readingSession", JSON.stringify(session));
+}
+
+// Break or check-out: add the time since check-in to the total reading time
+function finishReadingSession() {
+  const session = JSON.parse(localStorage.getItem("readingSession"));
+
+  // Only count it if this device checked in to this same seat
+  if (session !== null && session.seatId === seatId) {
+    const sessionTime = Date.now() - session.startTime;
+
+    // Forgot to check out: the visit lasted longer than allowed
+    if (sessionTime > SESSION_TIME_LIMIT) {
+      addViolation("Forgot to check out");
+    }
+
+    // Count at most 8 hours, so a forgotten check-out adds no extra reading time
+    const countedTime = Math.min(sessionTime, SESSION_TIME_LIMIT);
+    const totalReadingTime = JSON.parse(localStorage.getItem("totalReadingTime")) || 0;
+
+    localStorage.setItem("totalReadingTime", JSON.stringify(totalReadingTime + countedTime));
+    localStorage.removeItem("readingSession");
+  }
+}
+
+// Take a break: remember when and where the break started
+function startBreak() {
+  const breakSession = { seatId: seatId, startTime: Date.now() };
+  localStorage.setItem("breakSession", JSON.stringify(breakSession));
+}
+
+// Back from a break, or check-out: check how long the break was
+function finishBreak() {
+  const breakSession = JSON.parse(localStorage.getItem("breakSession"));
+
+  if (breakSession !== null && breakSession.seatId === seatId) {
+    const breakTime = Date.now() - breakSession.startTime;
+
+    if (breakTime > BREAK_TIME_LIMIT) {
+      addViolation("Break timeout");
+    }
+
+    localStorage.removeItem("breakSession");
+  }
+}
+
+// ----- Buttons -----
+
+// When an action button is clicked, update the seat and its records
 for (const button of actionButtons) {
   button.addEventListener("click", function () {
-    const newState = actionToState[button.dataset.action];
-    seatStatusText.textContent = stateLabels[newState];
+    const action = button.dataset.action;
+    const newState = actionToState[action];
 
-    // Save the new state of this seat
+    // Save and show the new state of this seat
+    seatStatusText.textContent = stateLabels[newState];
     seatStates[seatId] = newState;
     localStorage.setItem("seatStates", JSON.stringify(seatStates));
 
-    // Reading time: remember when and where the student checked in
-    if (button.dataset.action === "check-in") {
-      const session = { seatId: seatId, startTime: Date.now() };
-      localStorage.setItem("readingSession", JSON.stringify(session));
+    // Update the reading time and break records
+    if (action === "check-in") {
+      startReadingSession();
     }
-
-    // Reading time: on a break or check-out, add the time since check-in to the total
-    if (button.dataset.action === "break" || button.dataset.action === "check-out") {
-      const session = JSON.parse(localStorage.getItem("readingSession"));
-
-      // Only count it if this device checked in to this same seat
-      if (session !== null && session.seatId === seatId) {
-        const sessionTime = Date.now() - session.startTime;
-
-        // Forgot to check out: the visit lasted longer than allowed
-        if (sessionTime > SESSION_TIME_LIMIT) {
-          addViolation("Forgot to check out");
-        }
-
-        // Count at most 8 hours, so a forgotten check-out adds no extra reading time
-        const countedTime = Math.min(sessionTime, SESSION_TIME_LIMIT);
-        const totalReadingTime = JSON.parse(localStorage.getItem("totalReadingTime")) || 0;
-
-        localStorage.setItem("totalReadingTime", JSON.stringify(totalReadingTime + countedTime));
-        localStorage.removeItem("readingSession");
-      }
+    if (action === "break" || action === "check-out") {
+      finishReadingSession();
     }
-
-    // Break timeout: when the student comes back or leaves, check how long the break was
-    if (button.dataset.action === "check-in" || button.dataset.action === "check-out") {
-      const breakSession = JSON.parse(localStorage.getItem("breakSession"));
-
-      if (breakSession !== null && breakSession.seatId === seatId) {
-        const breakTime = Date.now() - breakSession.startTime;
-
-        if (breakTime > BREAK_TIME_LIMIT) {
-          addViolation("Break timeout");
-        }
-
-        localStorage.removeItem("breakSession");
-      }
+    if (action === "check-in" || action === "check-out") {
+      finishBreak();
     }
-
-    // Break timeout: remember when and where the student started the break
-    if (button.dataset.action === "break") {
-      const breakSession = { seatId: seatId, startTime: Date.now() };
-      localStorage.setItem("breakSession", JSON.stringify(breakSession));
+    if (action === "break") {
+      startBreak();
     }
 
     // Last step: all the data is saved, so the rules can now check the newest data
