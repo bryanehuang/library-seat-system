@@ -1,6 +1,6 @@
 import { requireLogin } from "./account.js";
 import { loadStudentRecord, loadMyViolations } from "./library-data.js";
-import { formatDate, formatDuration, getSuspensionEnd } from "./rules.js";
+import { formatDate, formatDuration, getSuspensionEnd, BADGES, hasEarnedBadge } from "./rules.js";
 
 // Only students can use this page
 const student = await requireLogin(["student"]);
@@ -20,24 +20,14 @@ try {
 const totalText = document.querySelector(".total-reading-time");
 totalText.textContent = formatDuration(record.totalReadingTime);
 
-// Badges and the total reading hours needed to earn each one
-const badges = [
-  { name: "Bronze Reader", icon: "🥉", hours: 10 },
-  { name: "Silver Reader", icon: "🥈", hours: 50 },
-  { name: "Gold Reader", icon: "🥇", hours: 100 }
-];
-
-// Total reading time in hours (1 hour = 60 × 60 × 1000 milliseconds)
-const hoursRead = record.totalReadingTime / (60 * 60 * 1000);
-
-// Show every badge on the page
+// Show every badge on the page (the badges are defined in rules.js)
 const badgeList = document.querySelector(".badge-list");
 
-for (const badge of badges) {
+for (const badge of BADGES) {
   const item = document.createElement("li");
 
   // Has the student read enough hours for this badge?
-  if (hoursRead >= badge.hours) {
+  if (hasEarnedBadge(badge, record.totalReadingTime)) {
     item.textContent = badge.icon + " " + badge.name + " - Earned";
     item.classList.add("badge", "badge-earned");
   } else {

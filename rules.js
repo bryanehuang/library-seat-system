@@ -18,6 +18,13 @@ export const VIOLATION_LIMIT = 3;
 export const VIOLATION_PERIOD = 30 * 24 * 60 * 60 * 1000;
 export const SUSPENSION_TIME = 7 * 24 * 60 * 60 * 1000;
 
+// Badges and the total reading hours needed to earn each one
+export const BADGES = [
+  { name: "Bronze Reader", icon: "🥉", hours: 10 },
+  { name: "Silver Reader", icon: "🥈", hours: 50 },
+  { name: "Gold Reader", icon: "🥇", hours: 100 }
+];
+
 // Which seat state each button leads to
 const ACTION_TO_STATE = {
   "check-in": "occupied",
@@ -71,6 +78,15 @@ export function formatDuration(milliseconds) {
   const seconds = totalSeconds % 60;
 
   return hours + " h " + String(minutes).padStart(2, "0") + " min " + String(seconds).padStart(2, "0") + " s";
+}
+
+// ----- Badges -----
+
+// Has a student with this much reading time (in milliseconds) earned this badge?
+export function hasEarnedBadge(badge, totalReadingTime) {
+  // 1 hour = 60 × 60 × 1000 milliseconds
+  const hoursRead = totalReadingTime / (60 * 60 * 1000);
+  return hoursRead >= badge.hours;
 }
 
 // ----- Violations -----

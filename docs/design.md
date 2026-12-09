@@ -257,15 +257,16 @@ Values in this version:
 | Period for counting violations | `VIOLATION_PERIOD` | 30 days |
 | Suspension length | `SUSPENSION_TIME` | 7 days after the latest violation |
 
-Badges (in `my-reading.js`): Bronze Reader 10 h, Silver Reader 50 h,
-Gold Reader 100 h.
+Badges (`BADGES` in `rules.js`): Bronze Reader 10 h, Silver Reader 50 h,
+Gold Reader 100 h. `hasEarnedBadge` decides if a student has earned one; both
+My Reading and the Admin Dashboard use it.
 
 The suspension is worked out from the violation records every time it is
 needed. No "suspended" flag is saved, so a suspension ends by itself.
 
 ## 9. Testing
 
-**Automatic tests.** `tests/rules-test.js` has 50 test cases for the pure rule
+**Automatic tests.** `tests/rules-test.js` has 57 test cases for the pure rule
 functions. Run them with `node tests/rules-test.js`. They cover:
 
 - Seat IDs: format, real and unreal seats
@@ -277,6 +278,8 @@ functions. Run them with `node tests/rules-test.js`. They cover:
   breaks of 20 and 31 minutes
 - Suspension: 3 recent violations, old violations ignored, suspension ending,
   violations not in time order
+- Badges: no reading time, 9 h 59 min (no bronze yet), exactly 10 h and
+  exactly 100 h (earned), 60 h (silver but not gold)
 - Accounts: student ID checks, email conversion, safe redirects after login
 
 **Simulated database test.** `library-data.js` was also run in Node.js against

@@ -17,7 +17,7 @@ student and the admin see the same seats, updated live.
 | **Seat Map** (`seat-map.html`) | A floor plan of each floor (3 floors × 100 seats) that shows where every seat is, colored by state: available, occupied, or on break. Updates live |
 | **Check-in** (`check-in.html?seat=F1-001`) | Check in, take a break, or check out of one seat. Opened by scanning the seat's QR code |
 | **My Reading** (`my-reading.html`) | Current seat, total reading time, badges, violation records, and account status |
-| **Admin Dashboard** (`admin.html`) | Seat usage per floor, overdue seats with a Release button, every student's reading time and seat, all violation records, and a button to reset all data. Updates live |
+| **Admin Dashboard** (`admin.html`) | Seat usage per floor, overdue seats with a Release button, every student's reading time, seat and badges, all violation records, and a button to reset all data. Updates live |
 | **Seat QR Codes** (`qr-codes.html`) | A printable QR code for every seat |
 
 ### Accounts
@@ -51,7 +51,7 @@ student and the admin see the same seats, updated live.
 All time limits and counts are defined in one place: [`rules.js`](rules.js).
 The database's [security rules](firestore.rules) also stop students from using
 another student's seat or holding two seats, even if they change the JavaScript.
-The badges and their hours are listed in [`my-reading.js`](my-reading.js).
+The badges and their hours are also listed in [`rules.js`](rules.js) (`BADGES`).
 
 ## How to Use
 

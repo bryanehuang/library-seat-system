@@ -98,6 +98,16 @@ check("reading for 9 hours: forgot to check out", rules.getOverdueViolation(myRe
 check("on a 20-minute break: not overdue", rules.getOverdueViolation(myRecord("break", 20), NOW), null);
 check("on a 31-minute break: break timeout", rules.getOverdueViolation(myRecord("break", 31), NOW), "Break timeout");
 
+// ----- Badges -----
+const [bronze, silver, gold] = rules.BADGES;
+check("badges: bronze, silver, gold", rules.BADGES.map(function (badge) { return badge.hours; }), [10, 50, 100]);
+check("no reading time: no badge", rules.hasEarnedBadge(bronze, 0), false);
+check("9 h 59 min: no bronze yet", rules.hasEarnedBadge(bronze, 9 * HOUR + 59 * MINUTE), false);
+check("exactly 10 h: bronze earned", rules.hasEarnedBadge(bronze, 10 * HOUR), true);
+check("60 h: silver earned", rules.hasEarnedBadge(silver, 60 * HOUR), true);
+check("60 h: no gold yet", rules.hasEarnedBadge(gold, 60 * HOUR), false);
+check("exactly 100 h: gold earned", rules.hasEarnedBadge(gold, 100 * HOUR), true);
+
 // ----- Accounts -----
 check("student ID is trimmed and lowercased", accountRules.normalizeStudentId("  S410012345 "), "s410012345");
 check("valid student ID", accountRules.isValidStudentId("410012345"), true);
