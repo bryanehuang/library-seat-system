@@ -41,13 +41,15 @@ export async function logOut() {
 }
 
 // Show "Logged in as ... | Home | Log out" at the top of the page
-function showUserBar(profile) {
+function showUserBar(profile, user) {
   const bar = document.createElement("div");
   bar.classList.add("user-bar");
 
   const who = document.createElement("span");
   const roleName = profile.role === "admin" ? "Admin" : "Student";
-  who.textContent = "Logged in as " + profile.studentId + " (" + roleName + ")";
+  // Admin profiles are made by hand and may have no student ID, so show their email instead
+  const name = profile.studentId || user.email;
+  who.textContent = "Logged in as " + name + " (" + roleName + ")";
   bar.appendChild(who);
 
   const homeLink = document.createElement("a");
@@ -86,7 +88,7 @@ export async function requireLogin(allowedRoles) {
     return waitForever();
   }
 
-  showUserBar(profile);
+  showUserBar(profile, user);
   document.body.classList.remove("auth-pending");
   return { uid: user.uid, studentId: profile.studentId, role: profile.role };
 }
