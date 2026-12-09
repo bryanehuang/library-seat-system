@@ -1,6 +1,6 @@
 import { requireLogin } from "./account.js";
 import { watchCollection, deleteAllLibraryData, releaseOverdueSeat } from "./library-data.js";
-import { FLOOR_COUNT, SEATS_PER_FLOOR, makeSeatId, seatStateOf, formatDate, formatDuration, getOverdueViolation } from "./rules.js";
+import { FLOOR_COUNT, SEATS_PER_FLOOR, makeSeatId, seatStateOf, formatDate, formatDuration, getOverdueViolation, BADGES, hasEarnedBadge } from "./rules.js";
 
 // Only admins can use this page
 await requireLogin(["admin"]);
@@ -121,6 +121,17 @@ function showOverdueSeats(seats) {
 
 const studentTableBody = document.querySelector(".student-table-body");
 
+// The icons of the badges a student has earned, e.g. "🥉 🥈", or "-" if none
+function earnedBadgeIcons(totalReadingTime) {
+  const icons = [];
+  for (const badge of BADGES) {
+    if (hasEarnedBadge(badge, totalReadingTime)) {
+      icons.push(badge.icon);
+    }
+  }
+  return icons.length > 0 ? icons.join(" ") : "-";
+}
+
 function showStudents(students, violations) {
   studentTableBody.innerHTML = "";
 
@@ -137,7 +148,7 @@ function showStudents(students, violations) {
   });
 
   if (uids.length === 0) {
-    addEmptyRow(studentTableBody, "No student has checked in yet.", 4);
+    addEmptyRow(studentTableBody, "No student has checked in yet.", 5);
   }
 
   for (const uid of uids) {
@@ -146,6 +157,7 @@ function showStudents(students, violations) {
     addCell(row, student.studentId);
     addCell(row, student.activeSeatId || "-");
     addCell(row, formatDuration(student.totalReadingTime));
+    addCell(row, earnedBadgeIcons(student.totalReadingTime));
     addCell(row, violationCounts[uid] || 0);
     studentTableBody.appendChild(row);
   }
