@@ -8,6 +8,7 @@
 </head>
 <body class="auth-pending">
   <h1>Welcome, <span class="student-id"></span></h1>
+  <p class="seat-status">Checking your seat...</p>
   <p>To check in, scan the QR code on your seat, or choose a seat on the Seat Map.</p>
 
   <ul class="feature-list">
@@ -17,11 +18,38 @@
 
   <script type="module">
     import { requireLogin } from "./account.js";
+    import { loadStudentRecord } from "./library-data.js";
 
     // Only students can use this page
     const profile = await requireLogin(["student"]);
     if (profile !== null) {
       document.querySelector(".student-id").textContent = profile.studentId;
+      showSeatStatus(profile.uid);
+    }
+
+    // Tell the student whether they are using a seat right now
+    async function showSeatStatus(uid) {
+      const seatStatus = document.querySelector(".seat-status");
+
+      let record;
+      try {
+        record = await loadStudentRecord(uid);
+      } catch (error) {
+        seatStatus.textContent = "Could not load your seat: " + error.message;
+        return;
+      }
+
+      if (record.activeSeatId === null || record.activeSeatId === undefined) {
+        seatStatus.textContent = "You are not using a seat right now.";
+        return;
+      }
+
+      // Link to the seat's check-in page, so the student can take a break or check out
+      seatStatus.textContent = "You are using seat ";
+      const link = document.createElement("a");
+      link.href = "check-in.html?seat=" + record.activeSeatId;
+      link.textContent = record.activeSeatId;
+      seatStatus.appendChild(link);
     }
   </script>
 </body>
